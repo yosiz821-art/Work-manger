@@ -902,7 +902,7 @@ function openNevoSource(refText, directUrl) {
   const win = window.open(url, "_blank", "noopener,noreferrer");
   if (!win) alert("פתח קישור לנבו: " + url);
 }
-    }
+   
 
     // Load / Save Data
     function loadQuestions() {
@@ -1502,13 +1502,7 @@ if (question && options.every(o => o.length > 0) && !existingIds.has(id)) {
   existingIds.add(id);
   added++;
 }
-      const nevoUrl = cols[11] || '';
-
-      if (question && options.every(o => o.length > 0) && !existingIds.has(id)) {
-        QUESTIONS.push({ id, category, question, options, correct, explanation, ref, nevoUrl });
-        existingIds.add(id);
-        added++;
-      }
+    
     }
 
     const allCats = [...new Set([...CATEGORIES, ...QUESTIONS.map(q => q.category)])];
