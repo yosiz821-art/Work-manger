@@ -1,1288 +1,1626 @@
 <!DOCTYPE html>
-<html lang="he" dir="rtl" class="scroll-smooth">
+<html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>אקדמיית מאתר ליקויי בנייה | הכנה למבחן משרד העבודה</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>ועדת מנהלי עבודה | הנדסאי בניין</title>
+
+  <!-- iOS / PWA Native Feel Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ועדת מנהלי עבודה" />
+  <meta name="theme-color" content="#0F172A" />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Heebo / Assistant -->
+  <!-- Google Fonts: Heebo -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Heebo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
   <script>
     tailwind.config = {
-      darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['Heebo', 'Assistant', 'sans-serif'],
+          fontFamily: { sans: ['Heebo', 'sans-serif'] },
+          colors: {
+            navy: { 950: '#0B1120', 900: '#0F172A', 800: '#1E293B', 700: '#334155' },
+            amber: { 400: '#FBBF24', 500: '#F59E0B', 600: '#D97706' },
+            emerald: { 500: '#10B981', 600: '#059669' }
           }
         }
       }
     };
   </script>
+
   <style>
-    body { font-family: 'Heebo', 'Assistant', sans-serif; }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
+    html, body {
+      background-color: #F8FAFC;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: none;
     }
-    .animate-fadeIn { animation: fadeIn 0.28s ease-out forwards; }
-    .nav-item-active {
-      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-      color: #ffffff !important;
-      box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.55);
+    button, .sidebar-btn, #flashcardInner {
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
-    ::-webkit-scrollbar { width: 7px; height: 7px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 999px; }
+    .safe-top { padding-top: env(safe-area-inset-top); }
+    .safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 20px); }
+
+    /* 3D Flip Card Effect */
+    .perspective-1000 { perspective: 1000px; }
+    .transform-style-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Subtle Hazard Accent */
+    .hazard-line {
+      background: repeating-linear-gradient(-45deg, #F59E0B, #F59E0B 8px, #0F172A 8px, #0F172A 16px);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F1F5F9; }
+    ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200 overflow-x-hidden">
+<body class="text-slate-900 font-sans min-h-screen flex">
 
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+  <!-- ==================== MOBILE OVERLAY BACKDROP ==================== -->
+  <div id="sidebarBackdrop" onclick="closeMobileSidebar()" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-40 lg:hidden"></div>
 
-  <!-- Mobile Top Bar -->
-  <header class="lg:hidden sticky top-0 z-40 flex items-center justify-between px-4 h-16 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
-    <div class="flex items-center gap-2.5">
-      <button onclick="toggleSidebar()" aria-label="פתח תפריט" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 transition">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+  <!-- ==================== RIGHT SIDEBAR NAVIGATION ==================== -->
+  <aside id="rightSidebar" class="fixed lg:sticky top-0 right-0 h-screen w-72 bg-slate-900 text-white z-50 flex flex-col shadow-2xl transform translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out shrink-0 safe-top">
+    <div class="hazard-line h-1.5 w-full shrink-0"></div>
+
+    <!-- Brand Header -->
+    <div class="p-5 border-b border-slate-800 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2 18h20M4 18v-2a8 8 0 0116 0v2M12 4v4M8 9.5a5 5 0 018 0" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-black leading-tight tracking-tight text-white">ועדת מנהלי עבודה</h1>
+          <p class="text-[11px] text-amber-400 font-semibold">הנדסאי בניין • 100% מקומי</p>
+        </div>
+      </div>
+      <!-- Close Button (Mobile Only) -->
+      <button onclick="closeMobileSidebar()" class="lg:hidden p-2 rounded-xl bg-slate-800 text-slate-300 hover:text-white" aria-label="סגור תפריט">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
         </svg>
       </button>
-      <div class="leading-tight">
-        <h1 class="font-black text-sm bg-clip-text text-transparent bg-gradient-to-l from-indigo-600 to-fuchsia-600 dark:from-indigo-400 dark:to-fuchsia-400">
-          אקדמיית מאתר ליקויי בנייה
-        </h1>
-        <p class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">הכנה למבחן משרד העבודה</p>
-      </div>
     </div>
-    <button onclick="toggleDarkMode()" title="מצב כהה / בהיר" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 transition">
-      <span class="hidden dark:inline">☀️</span>
-      <span class="inline dark:hidden">🌙</span>
-    </button>
-  </header>
 
-  <!-- Mobile Sidebar Backdrop -->
-  <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-40 hidden lg:hidden"></div>
+    <!-- Mini Accuracy Status -->
+    <div class="px-4 py-3 bg-slate-800/60 border-b border-slate-800 flex items-center justify-between text-xs">
+      <span class="text-slate-300">דיוק: <strong id="sidebarAccuracy" class="text-emerald-400">0%</strong></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-300">טעויות: <strong id="sidebarWrongCount" class="text-rose-400">0</strong></span>
+      <span class="text-slate-600">|</span>
+      <span class="text-slate-300">סימ׳: <strong id="sidebarSimCount" class="text-amber-400">0/50</strong></span>
+    </div>
 
-  <div class="flex min-h-screen w-full">
-    <!-- Persistent Right-Side Dashboard Sidebar (RTL) -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 right-0 z-50 h-screen w-72 shrink-0 bg-white dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 flex flex-col justify-between p-4 transition-transform duration-300 translate-x-full lg:translate-x-0 shadow-xl lg:shadow-none">
-      <div class="space-y-6 overflow-y-auto">
-        <!-- Brand -->
-        <div class="flex items-center justify-between gap-2 px-1">
-          <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
-            <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-500 text-white flex items-center justify-center shadow-lg shrink-0 text-xl">
-              🏗️
-            </div>
-            <div class="leading-tight">
-              <div class="font-black text-base bg-clip-text text-transparent bg-gradient-to-l from-indigo-600 to-fuchsia-600 dark:from-indigo-400 dark:to-fuchsia-400">
-                מאתר ליקויי בנייה
-              </div>
-              <div class="text-[11px] text-slate-500 dark:text-slate-400 font-bold">פורטל הכנה והסמכה</div>
-            </div>
-          </div>
-          <button onclick="toggleSidebar(false)" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
-        </div>
+    <!-- Navigation Links -->
+    <nav class="flex-1 overflow-y-auto p-3 space-y-1.5">
+      <button data-tab="home" onclick="switchTab('home')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+        <span class="text-lg">🏠</span><span>דף ראשי וסטטיסטיקה</span>
+      </button>
+      <button data-tab="quiz" onclick="switchTab('quiz')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+        <span class="text-lg">📝</span><span>תרגול אמריקאי</span>
+        <span id="navQuizBadge" class="mr-auto text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+      </button>
+      <button data-tab="scenarios" onclick="switchTab('scenarios')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+        <span class="text-lg">🎭</span><span>סימולציות וועדה</span>
+        <span class="mr-auto text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-black">50</span>
+      </button>
+      <button data-tab="diagrams" onclick="switchTab('diagrams')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+        <span class="text-lg">📐</span><span>איורי בטיחות להמחשה</span>
+      </button>
+      <button data-tab="flashcards" onclick="switchTab('flashcards')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+        <span class="text-lg">🗂️</span><span>כרטיסיות שינון</span>
+      </button>
+      <button data-tab="cheatsheet" onclick="switchTab('cheatsheet')" class="sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition">
+        <span class="text-lg">📏</span><span>שליף מידות ונתונים</span>
+      </button>
+    </nav>
 
-        <!-- Navigation Links -->
-        <nav class="space-y-1.5">
-          <div class="px-3 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">תפריט ראשי</div>
-          <button data-tab="home" onclick="switchTab('home')" class="nav-btn nav-item-active w-full flex items-center gap-3 px-4 py-3 rounded-2xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-right">
-            <span class="text-lg">🏠</span>
-            <span>דף הבית ודשבורד</span>
-          </button>
-          <button data-tab="mcq" onclick="switchTab('mcq')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-right">
-            <span class="flex items-center gap-3"><span class="text-lg">📝</span> שאלות אמריקאיות</span>
-            <span id="nav-badge-mcq" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">160+</span>
-          </button>
-          <button data-tab="sim" onclick="switchTab('sim')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-right">
-            <span class="flex items-center gap-3"><span class="text-lg">🔍</span> סימולציות שטח</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">70</span>
-          </button>
-          <button data-tab="tf" onclick="switchTab('tf')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-right">
-            <span class="flex items-center gap-3"><span class="text-lg">⚡</span> נכון / לא נכון</span>
-            <span id="nav-badge-tf" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200">חזרה</span>
-          </button>
-          <div class="pt-3 px-3 text-[11px] font-extrabold text-slate-400 uppercase tracking-wider mb-1">בחינה רשמית</div>
-          <button data-tab="exam" onclick="switchTab('exam')" class="nav-btn w-full flex items-center justify-between px-4 py-3 rounded-2xl text-sm font-bold text-rose-600 dark:text-rose-400 bg-rose-50/70 dark:bg-rose-950/30 hover:bg-rose-100 dark:hover:bg-rose-950/60 border border-rose-200/70 dark:border-rose-900/60 transition text-right">
-            <span class="flex items-center gap-3"><span class="text-lg">🎓</span> מבחן הסמכה מלא</span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">50</span>
-          </button>
-        </nav>
+    <!-- Bottom Admin Button -->
+    <div class="p-3 border-t border-slate-800 safe-bottom space-y-2">
+      <button onclick="openAdminAuthModal()" class="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-lg transition">
+        <span>⚙️</span><span>ניהול שאלות מקומי</span>
+      </button>
+      <p class="text-[10px] text-center text-slate-500">ללא Firebase • ללא API Keys • שמירה במכשיר</p>
+    </div>
+  </aside>
 
-        <!-- Quick Status Mini-Card -->
-        <div class="rounded-2xl bg-gradient-to-br from-slate-100 to-indigo-50/70 dark:from-slate-800 dark:to-indigo-950/40 border border-slate-200/80 dark:border-slate-700 p-4 space-y-2">
-          <div class="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
-            <span>מוכנות משוערת</span>
-            <span id="sidebar-readiness" class="text-indigo-600 dark:text-indigo-400 font-black">0%</span>
-          </div>
-          <div class="w-full h-2.5 bg-white dark:bg-slate-900 rounded-full overflow-hidden">
-            <div id="sidebar-readiness-bar" class="h-full bg-gradient-to-l from-indigo-500 via-violet-500 to-emerald-500 transition-all duration-500" style="width:0%"></div>
-          </div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400">רף מעבר רשמי במבחן: 60%</div>
-        </div>
-      </div>
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
 
-      <!-- Footer Controls -->
-      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
-        <button onclick="toggleDarkMode()" class="hidden lg:flex w-full items-center justify-between px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold transition">
-          <span>מצב תצוגה</span>
-          <span><span class="hidden dark:inline">☀️ בהיר</span><span class="inline dark:hidden">🌙 כהה</span></span>
+    <!-- Mobile Top Bar (Visible on Phone/Tablet only) -->
+    <header class="lg:hidden sticky top-0 z-30 bg-slate-900 text-white shadow-md safe-top">
+      <div class="hazard-line h-1 w-full"></div>
+      <div class="px-4 py-3 flex items-center justify-between gap-3">
+        <button onclick="openMobileSidebar()" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition" aria-label="פתח תפריט">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
         </button>
-        <button onclick="resetAllData()" class="w-full px-4 py-2 rounded-xl text-xs font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
-          🗑️ איפוס נתוני למידה
+        <div class="text-center flex-1">
+          <h2 id="mobileHeaderTitle" class="text-sm font-extrabold text-white">ועדת מנהלי עבודה</h2>
+          <p class="text-[10px] text-amber-400">תפריט בצד ימין • 50 סימולציות</p>
+        </div>
+        <button onclick="openAdminAuthModal()" class="p-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shadow-sm" aria-label="ניהול שאלות">
+          ⚙️
         </button>
       </div>
-    </aside>
+    </header>
 
-    <!-- Main Content Area -->
-    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full pb-20">
+    <!-- Scrollable Page Content -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 safe-bottom">
 
       <!-- ==================== TAB 1: HOME DASHBOARD ==================== -->
-      <section id="tab-home" class="tab-content animate-fadeIn space-y-6">
+      <section id="tab-home" class="space-y-6">
         <!-- Hero Banner -->
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-l from-indigo-600 via-violet-600 to-fuchsia-600 text-white p-6 sm:p-8 shadow-xl">
-          <div class="absolute -top-20 -left-20 w-64 h-64 bg-white/10 rounded-full blur-3xl"></div>
-          <div class="absolute -bottom-20 right-12 w-56 h-56 bg-amber-300/20 rounded-full blur-3xl"></div>
-          <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div class="space-y-2.5 max-w-2xl">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 text-xs font-bold">
-                ✨ קורס מאתר ליקויי בנייה • משרד העבודה
-              </span>
-              <h2 class="text-2xl sm:text-3xl font-black leading-tight">
-                ברוך הבא למרכז ההכנה המלא למבחן ההסמכה
-              </h2>
-              <p class="text-indigo-100 text-sm sm:text-base leading-relaxed">
-                תרגל מעל <strong class="text-amber-300">160 שאלות אמריקאיות</strong>, פתח <strong class="text-amber-300">70 סימולציות בדק בית</strong> ב-10 נושאים מקצועיים, חזור מהר עם שאלות נכון/לא נכון וגש למבחן רשמי בן 50 שאלות עם שליחת ציון אוטומטית למייל ולוואטסאפ.
-              </p>
-              <div class="flex flex-wrap gap-2.5 pt-2">
-                <button onclick="switchTab('exam')" class="px-5 py-2.5 rounded-2xl bg-amber-400 text-slate-900 font-black text-sm hover:bg-amber-300 shadow-lg transition">
-                  🎓 התחל מבחן הסמכה (50 שאלות)
-                </button>
-                <button onclick="switchTab('sim')" class="px-5 py-2.5 rounded-2xl bg-white/20 hover:bg-white/30 text-white font-bold text-sm backdrop-blur-sm transition">
-                  🔍 70 סימולציות שטח
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-xs font-bold text-slate-500 dark:text-slate-400">סה"כ שאלות שנפתרו</div>
-              <div id="kpi-total" class="text-3xl font-black text-indigo-600 dark:text-indigo-400 mt-1">0</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">אמריקאיות, סימולציות ונכון/לא נכון</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-2xl">📊</div>
-          </div>
-
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-xs font-bold text-slate-500 dark:text-slate-400">ממוצע הצלחה כללי</div>
-              <div id="kpi-avg" class="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">0%</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">רף מעבר רשמי: 60%</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center text-2xl">🎯</div>
-          </div>
-
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex items-center justify-between">
-            <div>
-              <div class="text-xs font-bold text-slate-500 dark:text-slate-400">מבחני הסמכה שבוצעו</div>
-              <div id="kpi-exams" class="text-3xl font-black text-fuchsia-600 dark:text-fuchsia-400 mt-1">0</div>
-              <div class="text-[11px] text-slate-400 mt-0.5">שליחה למייל ולוואטסאפ בסיום</div>
-            </div>
-            <div class="w-12 h-12 rounded-2xl bg-fuchsia-100 dark:bg-fuchsia-900/50 flex items-center justify-center text-2xl">🏆</div>
-          </div>
-        </div>
-
-        <!-- Quick Modules -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div onclick="switchTab('mcq')" class="cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-indigo-200/80 dark:border-indigo-900/60 p-5 hover:shadow-lg transition space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">📝</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-indigo-100 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-200">160+ שאלות</span>
-            </div>
-            <h3 class="font-extrabold text-base">מאגר שאלות אמריקאיות</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">תרגול לפי נושאים עם משוב מיידי, הסבר הנדסי וכפתור חיפוש ישיר בנבו.</p>
-          </div>
-          <div onclick="switchTab('sim')" class="cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-amber-200/80 dark:border-amber-900/60 p-5 hover:shadow-lg transition space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">🔍</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">10 נושאים • 70 תרחישים</span>
-            </div>
-            <h3 class="font-extrabold text-base">סימולציות שטח ובדק בית</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">מדידות שטח משתנות (שיפועים, לחות, סדקים, מעקות, דלוחין) ואבחון ליקוי/תקין.</p>
-          </div>
-          <div onclick="switchTab('tf')" class="cursor-pointer rounded-2xl bg-white dark:bg-slate-900 border border-emerald-200/80 dark:border-emerald-900/60 p-5 hover:shadow-lg transition space-y-2">
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">⚡</span>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-200">חזרה מהירה</span>
-            </div>
-            <h3 class="font-extrabold text-base">שאלות נכון / לא נכון</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">כרטיסיות בזק עם מקור חוק/תקן לכל תשובה וקישור חיפוש דינמי בנבו.</p>
-          </div>
-        </div>
-
-        <!-- Recent Exams Table -->
-        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-sm space-y-4">
-          <div class="flex items-center justify-between">
-            <h3 class="font-black text-lg">תוצאות מבחנים אחרונות</h3>
-            <button onclick="switchTab('exam')" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">למבחן חדש ←</button>
-          </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-right">
-              <thead class="text-xs text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th class="py-2.5 px-3">שם הנבחן</th>
-                  <th class="py-2.5 px-3">תאריך</th>
-                  <th class="py-2.5 px-3">ציון</th>
-                  <th class="py-2.5 px-3">נכונות / שגויות</th>
-                  <th class="py-2.5 px-3">סטטוס</th>
-                </tr>
-              </thead>
-              <tbody id="recent-exams-tbody" class="divide-y divide-slate-100 dark:divide-slate-800">
-                <tr>
-                  <td colspan="5" class="py-6 text-center text-slate-400 font-medium">עדיין לא בוצעו מבחני הסמכה. התחל עכשיו!</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <!-- ==================== TAB 2: MULTIPLE CHOICE (160+ QUESTIONS) ==================== -->
-      <section id="tab-mcq" class="tab-content hidden animate-fadeIn space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-2xl font-black">מאגר שאלות אמריקאיות</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">בחר נושא לתרגול ממוקד וקבל משוב מיידי עם הסבר ומקור בנבו.</p>
-          </div>
-          <span id="mcq-counter-pill" class="self-start px-3.5 py-1.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-200 text-xs font-black"></span>
-        </div>
-
-        <div id="mcq-topic-filters" class="flex flex-wrap gap-2"></div>
-        <div id="mcq-card-container"></div>
-      </section>
-
-      <!-- ==================== TAB 3: FIELD SIMULATIONS (70 SCENARIOS / 10 TOPICS) ==================== -->
-      <section id="tab-sim" class="tab-content hidden animate-fadeIn space-y-5">
-        <div class="rounded-3xl bg-gradient-to-l from-amber-500 via-orange-500 to-rose-500 text-white p-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div class="space-y-1">
-            <span class="inline-block px-3 py-0.5 rounded-full bg-white/20 text-xs font-bold">70 תרחישי שטח • 10 נושאים מקצועיים</span>
-            <h2 class="text-2xl font-black">סימולציות בדק בית אינטראקטיביות</h2>
-            <p class="text-amber-50 text-sm">מדידות אקראיות משתנות בכל סיבוב — אבחן האם הממצא תקין או מהווה ליקוי בנייה.</p>
-          </div>
-          <button onclick="regenerateAllSimulations()" class="px-5 py-3 rounded-2xl bg-white text-orange-600 font-black text-sm hover:bg-amber-50 shadow-lg transition shrink-0">
-            🎲 הגרל מדידות חדשות
-          </button>
-        </div>
-
-        <!-- 10 Topic Filter Pills -->
-        <div id="sim-topic-filters" class="flex flex-wrap gap-2"></div>
-
-        <!-- Active Scenario List -->
-        <div id="sim-scenarios-list" class="grid grid-cols-1 gap-4"></div>
-      </section>
-
-      <!-- ==================== TAB 4: TRUE / FALSE RAPID REVIEW ==================== -->
-      <section id="tab-tf" class="tab-content hidden animate-fadeIn space-y-5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-2xl font-black">שאלות חזרה — נכון / לא נכון</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">חזרה מהירה ומדויקת על כללי האצבע, התקנים וחוק המכר.</p>
-          </div>
-          <span id="tf-progress-pill" class="self-start px-3.5 py-1.5 rounded-full bg-emerald-100 dark:bg-emerald-900/60 text-emerald-700 dark:text-emerald-200 text-xs font-black"></span>
-        </div>
-
-        <div id="tf-card-container" class="max-w-3xl mx-auto"></div>
-      </section>
-
-      <!-- ==================== TAB 5: OFFICIAL 50-QUESTION EXAM ==================== -->
-      <section id="tab-exam" class="tab-content hidden animate-fadeIn space-y-6">
-        <!-- Exam Intro & Name Input -->
-        <div id="exam-setup-view" class="max-w-2xl mx-auto rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-          <div class="text-center space-y-2">
-            <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-rose-500 to-fuchsia-600 text-white flex items-center justify-center text-3xl shadow-lg">🎓</div>
-            <h2 class="text-2xl font-black">מבחן הסמכה רשמי — מאתר ליקויי בנייה</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400">
-              50 שאלות אקראיות • מגבלת זמן: שעה וחצי (01:30:00) • ציון מעבר: 60%
+        <div class="bg-gradient-to-l from-slate-900 via-slate-800 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-lg border border-slate-700 relative overflow-hidden">
+          <div class="relative z-10 max-w-2xl space-y-3">
+            <span class="inline-flex items-center gap-1.5 bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-xs font-bold px-3 py-1 rounded-full">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              גרסה יציבה ומהירה • 100% מקומית עם קישורי נבו
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black leading-tight">מוכנים לעבור את ועדת מנהלי העבודה?</h2>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              תרגול אמריקאי מעמיק (עגורנים, חשמל, פיגומים, חפירות, טפסות), <strong class="text-amber-400">50 סימולציות שטח ריאליסטיות</strong>, איורי SVG להמחשה, כרטיסיות שינון וקישור ישיר לכל תקנה באתר נבו.
             </p>
-          </div>
-
-          <div class="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-4 text-xs sm:text-sm text-indigo-900 dark:text-indigo-200 space-y-1">
-            <div class="font-extrabold">📌 חשוב לפני שמתחילים:</div>
-            <ul class="list-disc list-inside space-y-0.5">
-              <li>יש להזין <strong>שם מלא</strong> לפני פתיחת המבחן.</li>
-              <li>בסיום המבחן יופק דוח מלא עם אפשרות שליחה ל<strong>מייל</strong>, ל<strong>וואטסאפ</strong> והעתקה ללוח.</li>
-            </ul>
-          </div>
-
-          <div class="space-y-2">
-            <label for="exam-student-name" class="block text-sm font-extrabold text-slate-700 dark:text-slate-200">
-              שם מלא של הנבחן <span class="text-rose-500">*</span>
-            </label>
-            <input id="exam-student-name" type="text" placeholder="לדוגמה: ישראל ישראלי" class="w-full rounded-2xl border-2 border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-4 py-3.5 text-base font-bold focus:outline-none focus:border-indigo-500 transition" />
-            <p id="exam-name-error" class="hidden text-xs font-bold text-rose-500">אנא הזן את שמך המלא כדי להתחיל במבחן.</p>
-          </div>
-
-          <button onclick="startOfficialExam()" class="w-full py-4 rounded-2xl bg-gradient-to-l from-rose-600 via-fuchsia-600 to-indigo-600 hover:opacity-95 text-white font-black text-base shadow-xl transition transform active:scale-[0.99]">
-            🚀 התחל מבחן רשמי (50 שאלות | 90 דקות)
-          </button>
-        </div>
-
-        <!-- Active Exam View -->
-        <div id="exam-active-view" class="hidden max-w-4xl mx-auto space-y-5">
-          <!-- Status & Timer Header -->
-          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <span id="exam-student-badge" class="px-3 py-1 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 text-xs font-black"></span>
-              <span id="exam-q-progress" class="text-sm font-extrabold">שאלה 1 מתוך 50</span>
-            </div>
-            <div class="flex items-center gap-3">
-              <div class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-600 dark:text-rose-300 font-mono font-black text-sm">
-                <span>⏱️</span>
-                <span id="exam-timer-display">01:30:00</span>
-              </div>
-              <button onclick="submitOfficialExam(false)" class="px-4 py-1.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-bold hover:bg-slate-700 transition">
-                סיים והגש
+            <div class="pt-2 flex flex-wrap gap-2.5">
+              <button onclick="switchTab('quiz')" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm shadow-md transition">
+                📝 התחל תרגול אמריקאי
+              </button>
+              <button onclick="switchTab('scenarios')" class="px-5 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm border border-slate-600 transition">
+                🎭 עבור ל-50 סימולציות
               </button>
             </div>
           </div>
+          <div class="absolute -left-10 -bottom-10 w-48 h-48 rounded-full bg-amber-500/10 blur-2xl pointer-events-none"></div>
+          <div class="absolute left-20 top-4 w-32 h-32 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none"></div>
+        </div>
 
-          <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div id="exam-progress-bar" class="h-full bg-gradient-to-l from-indigo-500 to-fuchsia-500 transition-all duration-300" style="width:2%"></div>
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+            <p class="text-xs font-bold text-slate-500 mb-1">התקדמות בשאלות</p>
+            <div class="flex items-end justify-between">
+              <span id="statProgress" class="text-2xl sm:text-3xl font-black text-slate-900">0%</span>
+              <span id="statAnsweredRatio" class="text-xs font-bold text-slate-400">0/0</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+              <div id="statProgressBar" class="bg-amber-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
           </div>
 
-          <div id="exam-question-box" class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6"></div>
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+            <p class="text-xs font-bold text-slate-500 mb-1">אחוז הצלחה</p>
+            <div class="flex items-end justify-between">
+              <span id="statAccuracy" class="text-2xl sm:text-3xl font-black text-emerald-600">0%</span>
+              <span class="text-xs font-bold text-emerald-600/80">דיוק כללי</span>
+            </div>
+            <p id="statCorrectTotal" class="text-xs text-slate-400 mt-3">0 נכונות מתוך 0 מענים</p>
+          </div>
 
-          <div class="flex items-center justify-between gap-3">
-            <button id="exam-prev-btn" onclick="moveExamQ(-1)" class="px-5 py-3 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-sm hover:bg-slate-300 transition disabled:opacity-40">→ שאלה קודמת</button>
-            <button id="exam-next-btn" onclick="moveExamQ(1)" class="px-6 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 shadow-md transition">שאלה הבאה ←</button>
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+            <p class="text-xs font-bold text-slate-500 mb-1">שאלות לחזרה (טעויות)</p>
+            <div class="flex items-end justify-between">
+              <span id="statWrong" class="text-2xl sm:text-3xl font-black text-rose-600">0</span>
+              <button onclick="startWrongQuestionsQuiz()" class="text-xs font-extrabold text-rose-600 hover:underline">תרגל עכשיו ←</button>
+            </div>
+            <p class="text-xs text-slate-400 mt-3">נמחקות אוטומטית במענה נכון</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/80">
+            <p class="text-xs font-bold text-slate-500 mb-1">סימולציות שנשלטו</p>
+            <div class="flex items-end justify-between">
+              <span id="statSimKnown" class="text-2xl sm:text-3xl font-black text-sky-600">0</span>
+              <span class="text-xs font-bold text-slate-400">/50</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full mt-3 overflow-hidden">
+              <div id="statSimBar" class="bg-emerald-500 h-full rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
           </div>
         </div>
 
-        <!-- Exam Result & Reporting View -->
-        <div id="exam-result-view" class="hidden max-w-4xl mx-auto space-y-6"></div>
+        <!-- Category Quick Launch -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80">
+          <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+            <h3 class="text-base font-extrabold text-slate-900">בחר נושא לתרגול ממוקד</h3>
+            <button onclick="openResetModal()" class="text-xs font-bold text-slate-400 hover:text-rose-600 transition">
+              איפוס התקדמות אישית
+            </button>
+          </div>
+          <div id="homeCategoryChips" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <!-- Modules Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <button onclick="switchTab('scenarios')" class="text-right bg-white hover:bg-amber-50/70 border border-slate-200 hover:border-amber-400 rounded-2xl p-5 shadow-sm transition group">
+            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl mb-3 group-hover:scale-105 transition">🎭</div>
+            <h4 class="font-extrabold text-slate-900 text-base mb-1">50 סימולציות ועדה</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">תרחישי שטח אמיתיים עם סדר הפעולות המלא, סימון שליטה וקישור לנבו.</p>
+          </button>
+
+          <button onclick="switchTab('diagrams')" class="text-right bg-white hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-400 rounded-2xl p-5 shadow-sm transition group">
+            <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-2xl mb-3 group-hover:scale-105 transition">📐</div>
+            <h4 class="font-extrabold text-slate-900 text-base mb-1">איורי בטיחות להמחשה</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">דיאגרמות SVG ברורות של מעקה, סולם 1:4, חפירה 1.25 מ׳, עגורן ולוח חשמל.</p>
+          </button>
+
+          <button onclick="switchTab('cheatsheet')" class="text-right bg-white hover:bg-sky-50/70 border border-slate-200 hover:border-sky-400 rounded-2xl p-5 shadow-sm transition group">
+            <div class="w-11 h-11 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-2xl mb-3 group-hover:scale-105 transition">📏</div>
+            <h4 class="font-extrabold text-slate-900 text-base mb-1">שליף מידות קריטי</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">כל המספרים, הגבהים, המרחקים והתקופות שחובה לזכור בעל פה לוועדה.</p>
+          </button>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: MULTIPLE CHOICE QUIZ ==================== -->
+      <section id="tab-quiz" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">תרגול שאלות אמריקאיות</h2>
+            <p id="quizModeSubtitle" class="text-xs text-slate-500">בחר נושא או תרגל טעויות בלבד</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="quizCategorySelect" onchange="filterQuiz(true)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-amber-500"></select>
+            <button id="btnWrongFilter" onclick="toggleWrongOnlyMode()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 transition">
+              טעויות בלבד (<span id="quizWrongBadge">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div id="quizCardContainer" class="bg-white rounded-3xl p-5 sm:p-7 shadow-sm border border-slate-200"></div>
+      </section>
+
+      <!-- ==================== TAB 3: 50 COMMITTEE SCENARIOS ==================== -->
+      <section id="tab-scenarios" class="hidden space-y-5">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg sm:text-xl font-black text-slate-900">50 סימולציות ועדה – תרחישים מהשטח</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+                נוסחת הזהב: <strong class="text-slate-800">1. עצירה מיידית ← 2. הרחקת עובדים ← 3. תיקון/בודק ← 4. הדרכה ותיעוד בפנקס.</strong>
+              </p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-bold">
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200">
+                נשלטו: <strong id="simStatsKnown">0</strong>/50
+              </span>
+              <span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700 border border-rose-200">
+                לחזרה: <strong id="simStatsReview">0</strong>
+              </span>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2">
+            <select id="simCategorySelect" onchange="renderScenarios()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-amber-500"></select>
+            <select id="simStatusSelect" onchange="renderScenarios()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-amber-500">
+              <option value="all">כל הסטטוסים</option>
+              <option value="known">שולט בתרחיש</option>
+              <option value="review">דורש חזרה</option>
+              <option value="unrated">טרם סומן</option>
+            </select>
+            <input id="simSearchInput" type="text" oninput="renderScenarios()" placeholder="חפש תרחיש (עגורן, חשמל, פיגום...)" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-xs sm:text-sm focus:outline-none focus:border-amber-500" />
+          </div>
+        </div>
+
+        <div id="scenariosList" class="space-y-4"></div>
+      </section>
+
+      <!-- ==================== TAB 4: VISUAL DIAGRAMS (SVG) ==================== -->
+      <section id="tab-diagrams" class="hidden space-y-5">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">איורי בטיחות להמחשה (SVG מובנה)</h2>
+          <p class="text-xs sm:text-sm text-slate-500">איורים טכניים ברורים של המידות והתקנות הקריטיות — עובדים מיד גם ללא חיבור אינטרנט.</p>
+        </div>
+        <div id="diagramsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+      </section>
+
+      <!-- ==================== TAB 5: FLASHCARDS ==================== -->
+      <section id="tab-flashcards" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">כרטיסיות שינון (Flashcards)</h2>
+            <p class="text-xs text-slate-500">לחץ על הכרטיסייה כדי להפוך ולראות את התשובה</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="flashcardCategorySelect" onchange="filterFlashcards(true)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs sm:text-sm font-bold text-slate-700 focus:outline-none focus:border-amber-500"></select>
+            <button onclick="shuffleFlashcards()" class="px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+              🔀 ערבב
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500 px-1 max-w-2xl mx-auto">
+          <span id="flashcardCounter">כרטיסייה 1 מתוך 1</span>
+          <span id="flashcardStatusBadge" class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600">לא דורג</span>
+        </div>
+
+        <div class="perspective-1000 w-full max-w-2xl mx-auto">
+          <div id="flashcardInner" onclick="flipFlashcard()" class="transform-style-3d relative w-full min-h-[270px] sm:min-h-[300px] cursor-pointer">
+            <div class="backface-hidden absolute inset-0 bg-white border-2 border-slate-200 rounded-3xl shadow-md p-6 sm:p-8 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span id="fcCategoryFront" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800"></span>
+                <span class="text-xs text-slate-400 font-medium">שאלה • לחץ להיפוך</span>
+              </div>
+              <p id="fcQuestion" class="text-xl sm:text-2xl font-black text-slate-900 text-center leading-snug my-4"></p>
+              <div class="text-center text-xs font-bold text-amber-600">👆 הקש כאן כדי לחשוף תשובה</div>
+            </div>
+
+            <div class="backface-hidden rotate-y-180 absolute inset-0 bg-slate-900 text-white border-2 border-amber-500 rounded-3xl shadow-md p-6 sm:p-8 flex flex-col justify-between">
+              <div class="flex items-center justify-between">
+                <span id="fcCategoryBack" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30"></span>
+                <span class="text-xs text-slate-400 font-medium">תשובה</span>
+              </div>
+              <div class="text-center my-4 space-y-2">
+                <p id="fcAnswer" class="text-xl sm:text-2xl font-black text-amber-400 leading-snug"></p>
+                <p id="fcNote" class="text-xs sm:text-sm text-slate-300"></p>
+              </div>
+              <div class="text-center text-xs font-medium text-slate-400">👆 הקש לחזרה לשאלה</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="max-w-2xl mx-auto space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <button onclick="rateFlashcard(false)" class="py-3 px-4 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold text-sm transition">
+              🔄 צריך לחזור
+            </button>
+            <button onclick="rateFlashcard(true)" class="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold text-sm transition">
+              ✅ ידעתי מעולה
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-3">
+            <button onclick="prevFlashcard()" class="flex-1 py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 font-bold text-sm text-slate-700 transition">→ הקודמת</button>
+            <button onclick="nextFlashcard()" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">הבאה ←</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: CHEAT SHEET ==================== -->
+      <section id="tab-cheatsheet" class="hidden space-y-5">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-black text-slate-900">שליף מידות ונתונים קריטיים</h2>
+            <p class="text-xs text-slate-500">כל המספרים שחובה לשלוף בעל פה מול חברי הוועדה</p>
+          </div>
+          <input id="cheatSearch" type="text" oninput="renderCheatSheet()" placeholder="חפש מידה, פיגום, חפירה, חשמל..." class="bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-sm focus:outline-none focus:border-amber-500 w-full sm:w-64" />
+        </div>
+        <div id="cheatSheetGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- ==================== TAB 7: LOCAL ADMIN PANEL ==================== -->
+      <section id="tab-admin" class="hidden space-y-6">
+        <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-amber-500 text-slate-950">LOCAL ADMIN</span>
+              <h2 class="text-lg sm:text-xl font-black">ניהול שאלות מקומי</h2>
+            </div>
+            <p class="text-xs text-slate-300">כל שינוי נשמר מיידית במכשיר שלך (localStorage) — ללא שרת וללא עלויות.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="openQuestionForm()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition">
+              ➕ הוסף שאלה
+            </button>
+            <button onclick="logoutAdmin()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs sm:text-sm border border-slate-600 transition">
+              יציאה
+            </button>
+          </div>
+        </div>
+
+        <!-- Backup Export / Import JSON -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-slate-900 text-base">ייצוא / ייבוא גיבוי (JSON)</h3>
+            <p class="text-xs text-slate-500">שמור גיבוי של השאלות שלך או העבר בקלות לחברים.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="exportQuestionsJSON()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-xs sm:text-sm transition">
+              ⬇️ ייצוא JSON
+            </button>
+            <label class="px-4 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-xs sm:text-sm transition cursor-pointer">
+              ⬆️ ייבוא JSON
+              <input type="file" accept=".json,application/json" onchange="importQuestionsJSON(event)" class="hidden" />
+            </label>
+            <button onclick="openRestoreSeedModal()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs sm:text-sm transition">
+              ↺ שחזר ברירת מחדל
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h3 class="font-extrabold text-slate-900 text-base">כל השאלות במאגר (<span id="adminQuestionsCount">0</span>)</h3>
+            <input id="adminSearchInput" type="text" oninput="renderAdminList()" placeholder="סנן לפי טקסט או קטגוריה..." class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm focus:outline-none focus:border-amber-500 w-full sm:w-64" />
+          </div>
+          <div id="adminQuestionsList" class="space-y-3 max-h-[540px] overflow-y-auto pl-1"></div>
+        </div>
       </section>
 
     </main>
   </div>
 
-  <!-- Application Script -->
-  <script>
-    /*************************************************************************
-     * DUAL-PRIORITY OFFICIAL SOURCE SYSTEM (2026)
-     * Priority 1: Official Israeli Standards (SII / ת"י)
-     * Priority 2: Open Legislation on Nevo with exact short Text Fragment
-     *************************************************************************/
-    const OWNER_EMAIL = 'Yosiz821@gmail.com';
-    const OWNER_WA_PHONE = '972526299772';
+  <!-- ==================== MODALS ==================== -->
+  <!-- Admin Password Modal -->
+  <div id="adminAuthModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+      <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center mx-auto text-2xl">🔐</div>
+      <div>
+        <h3 class="text-lg font-extrabold text-slate-900">כניסה לניהול שאלות</h3>
+        <p class="text-xs text-slate-500 mt-1">סיסמת ברירת מחדל: <strong class="text-slate-800">1234</strong></p>
+      </div>
+      <input id="adminPasswordInput" type="password" inputmode="numeric" placeholder="הזן סיסמה" class="w-full text-center tracking-widest bg-slate-50 border border-slate-300 rounded-xl px-4 py-3 text-base font-bold focus:outline-none focus:border-amber-500" onkeydown="if(event.key==='Enter') verifyAdminPassword()" />
+      <p id="adminAuthError" class="hidden text-xs font-bold text-rose-600">סיסמה שגויה, נסה שוב.</p>
+      <div class="flex gap-3 pt-1">
+        <button onclick="closeAdminAuthModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">ביטול</button>
+        <button onclick="verifyAdminPassword()" class="flex-1 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 font-bold text-sm transition">כניסה</button>
+      </div>
+    </div>
+  </div>
 
-    function buildSiiSearchLink(stdNumber) {
-      const base = ['https:', '', 'www.sii.org.il', 'he', 'standards', 'search'].join('/');
-      return `${base}?q=${encodeURIComponent(stdNumber)}`;
-    }
-
-    function buildNevoSearchLink(searchPhrase) {
-      const base = ['https:', '', 'www.nevo.co.il', 'law_html', 'law01', '240_001.htm'].join('/');
-      const encoded = encodeURIComponent(searchPhrase);
-      return `${base}#:~:text=${encoded}`;
-    }
-
-    function buildNevoPlanningLink(searchPhrase) {
-      const base = ['https:', '', 'www.nevo.co.il', 'law_html', 'law01', '044_004.htm'].join('/');
-      const encoded = encodeURIComponent(searchPhrase);
-      return `${base}#:~:text=${encoded}`;
-    }
-
-    const STANDARDS_CATALOG = {
-      '1555': { num: 'ת"י 1555', title: 'מערכות ריצוף וחיפוי באריחי קרמיקה', note: 'מהדורה עדכנית • בדיקות מישוריות ושיפועים' },
-      '1476': { num: 'ת"י 1476', title: 'בדיקות אטימות לגגות ומרפסות', note: 'מהדורה עדכנית • בדיקת הצפה 72 שעות' },
-      '1752': { num: 'ת"י 1752', title: 'מערכות איטום לגגות שטוחים במבנים', note: 'מהדורה עדכנית • ביצוע ופרטי איטום' },
-      '1920': { num: 'ת"י 1920', title: 'טיח: דרישות ושיטות בדיקה', note: 'מהדורה עדכנית • מישוריות וסטיות מותרות' },
-      '1205': { num: 'ת"י 1205', title: 'התקנת מתקני תברואה ודלוחין', note: 'מהדורה עדכנית • שיפועי קווים ואוורור' },
-      '1142': { num: 'ת"י 1142', title: 'מעקות ומסעדים', note: 'מהדורה עדכנית • גובה מינימלי 105 ס"מ' },
-      '466':  { num: 'ת"י 466',  title: 'חוקת הבטון', note: 'מהדורה עדכנית • כיסוי בטון וזיון' },
-      '1068': { num: 'ת"י 1068', title: 'חלונות ודלתות אלומיניום', note: 'מהדורה עדכנית • אטימות למים ורוח' },
-      '1045': { num: 'ת"י 1045', title: 'בידוד תרמי של בניינים', note: 'מהדורה עדכנית • גשרי קור ועיבוי' },
-      '1918': { num: 'ת"י 1918', title: 'נגישות הסביבה הבנויה', note: 'מהדורה עדכנית • פתחים ומעברים' }
-    };
-
-    function copySourceKeyword(phrase) {
-      const ta = document.createElement('textarea');
-      ta.value = phrase;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast(`הועתק לחיפוש: "${phrase}" 📋`, 'bg-sky-600');
-      } catch (e) {
-        showToast('לא ניתן להעתיק אוטומטית', 'bg-rose-600');
-      }
-      document.body.removeChild(ta);
-    }
-
-    function escapeForJsAttr(str) {
-      return String(str)
-        .replace(/\\/g, '\\\\')
-        .replace(/'/g, "\\'")
-        .replace(/"/g, '&quot;');
-    }
-
-    function sourceBoxHtml(phrase, type = 'sale', stdKey = null) {
-      const isStd = stdKey && STANDARDS_CATALOG[stdKey];
-      const freshnessBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-800 dark:bg-teal-900/60 dark:text-teal-200">✓ מעודכן ל-2026</span>`;
-      const copyBtn = `<button type="button" onclick="copySourceKeyword('${escapeForJsAttr(isStd ? STANDARDS_CATALOG[stdKey].num + ' ' + phrase : phrase)}')"
-        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 text-xs font-bold transition">
-        <span>📋</span><span>העתק סעיף / מילת מפתח</span>
-      </button>`;
-
-      if (isStd) {
-        const std = STANDARDS_CATALOG[stdKey];
-        const siiHref = buildSiiSearchLink(std.num);
-        const nevoHref = type === 'planning' ? buildNevoPlanningLink(phrase) : buildNevoSearchLink(phrase);
-        return `
-          <div class="rounded-2xl bg-gradient-to-l from-emerald-50/90 to-sky-50/90 dark:from-emerald-950/40 dark:to-sky-950/40 border border-emerald-200 dark:border-emerald-800 p-3.5 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-600 text-white">תקן רשמי (ת"י)</span>
-                <span class="text-xs font-black text-emerald-900 dark:text-emerald-200">${std.num} — ${std.title}</span>
-              </div>
-              ${freshnessBadge}
-            </div>
-            <div class="text-[11px] text-slate-600 dark:text-slate-300 font-medium">${std.note}</div>
-            <div class="flex flex-wrap items-center gap-2">
-              <a href="${siiHref}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold transition shadow-sm">
-                <span>📘</span><span>חפש במכון התקנים הישראלי ↗</span>
-              </a>
-              <a href="${nevoHref}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/50 dark:hover:bg-amber-900/80 border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-bold transition">
-                <span>🖍️</span><span>סעיף תומך בנבו ↗</span>
-              </a>
-              ${copyBtn}
-            </div>
-          </div>
-        `;
-      }
-
-      const href = type === 'planning' ? buildNevoPlanningLink(phrase) : buildNevoSearchLink(phrase);
-      return `
-        <div class="rounded-2xl bg-gradient-to-l from-amber-50/90 to-purple-50/90 dark:from-amber-950/35 dark:to-purple-950/35 border border-amber-200 dark:border-amber-800 p-3.5 space-y-2.5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-purple-600 text-white">חקיקה פתוחה - נבו</span>
-              <span class="text-xs font-extrabold text-amber-900 dark:text-amber-200">${type === 'planning' ? 'תקנות התכנון והבנייה' : 'חוק המכר (דירות)'} • מיקוד: "${phrase}"</span>
-            </div>
-            ${freshnessBadge}
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="${href}" target="_blank" rel="noopener noreferrer"
-              class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold transition shadow-sm">
-              <span>🖍️</span><span>פתח סעיף מודגש בנבו ↗</span>
-            </a>
-            ${copyBtn}
-          </div>
+  <!-- Add / Edit Question Modal -->
+  <div id="questionFormModal" class="hidden fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-8">
+      <div class="flex items-center justify-between">
+        <h3 id="questionFormTitle" class="text-lg font-extrabold text-slate-900">הוספת שאלה חדשה</h3>
+        <button onclick="closeQuestionForm()" class="text-slate-400 hover:text-slate-700 font-bold text-2xl leading-none">×</button>
+      </div>
+      <input type="hidden" id="qFormId" />
+      <div class="space-y-3 text-right">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">קטגוריה</label>
+          <select id="qFormCategory" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold"></select>
         </div>
-      `;
-    }
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">נוסח השאלה</label>
+          <textarea id="qFormText" rows="2" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">תשובה 1</label><input id="qFormOpt0" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">תשובה 2</label><input id="qFormOpt1" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">תשובה 3</label><input id="qFormOpt2" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" /></div>
+          <div><label class="block text-xs font-bold text-slate-600 mb-1">תשובה 4</label><input id="qFormOpt3" type="text" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">איזו תשובה נכונה?</label>
+          <select id="qFormCorrect" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-semibold">
+            <option value="0">תשובה 1</option>
+            <option value="1">תשובה 2</option>
+            <option value="2">תשובה 3</option>
+            <option value="3">תשובה 4</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">הסבר לוועדה</label>
+          <textarea id="qFormExplanation" rows="2" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">הפניה לתקנה / חוק (לחיפוש ישיר בנבו)</label>
+          <input id="qFormRef" type="text" placeholder="למשל: תקנות עבודות בנייה, תקנה 9" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm" />
+        </div>
+      </div>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeQuestionForm()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">ביטול</button>
+        <button onclick="saveQuestionFromForm()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">שמור במכשיר</button>
+      </div>
+    </div>
+  </div>
 
-    function nevoBtnHtml(phrase, type = 'sale', stdKey = null) {
-      return sourceBoxHtml(phrase, type, stdKey);
-    }
+  <!-- Reset Progress Modal -->
+  <div id="resetModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-2xl">⚠️</div>
+      <h3 class="text-lg font-extrabold text-slate-900">לאפס את ההתקדמות האישית?</h3>
+      <p class="text-sm text-slate-600">כל התשובות, הציון, רשימת הטעויות ודירוג הסימולציות/כרטיסיות יימחקו מהמכשיר.</p>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">ביטול</button>
+        <button onclick="executeResetProgress()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm transition">כן, אפס</button>
+      </div>
+    </div>
+  </div>
 
-    /*************************************************************************
-     * 10 DISTINCT SIMULATION TOPICS
-     *************************************************************************/
-    const SIM_TOPICS = [
-      { id: 't1', name: 'שיפועי ריצוף וניקוז', icon: '📐', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' },
-      { id: 't2', name: 'איטום והצפה', icon: '💧', badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' },
-      { id: 't3', name: 'אינסטלציה וקווי דלוחין', icon: '🚰', badge: 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200' },
-      { id: 't4', name: 'סדיקה וכשלי שלד', icon: '🧱', badge: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200' },
-      { id: 't5', name: 'בטון וברזל זיון', icon: '🏗️', badge: 'bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200' },
-      { id: 't6', name: 'טיח וחיפוי חוץ/פנים', icon: '🎨', badge: 'bg-orange-100 text-orange-800 dark:bg-orange-900/60 dark:text-orange-200' },
-      { id: 't7', name: 'אלומיניום ופתחים', icon: '🪟', badge: 'bg-cyan-100 text-cyan-800 dark:bg-cyan-900/60 dark:text-cyan-200' },
-      { id: 't8', name: 'מעקות, מדרגות ובטיחות', icon: '🪜', badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200' },
-      { id: 't9', name: 'רטיבות תרמית ועיבוי', icon: '🌡️', badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200' },
-      { id: 't10', name: 'חוות דעת משפטית וחוק המכר', icon: '⚖️', badge: 'bg-fuchsia-100 text-fuchsia-800 dark:bg-fuchsia-900/60 dark:text-fuchsia-200' }
+  <!-- Restore Seed Modal -->
+  <div id="restoreSeedModal" class="hidden fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4">
+      <div class="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-2xl">↺</div>
+      <h3 class="text-lg font-extrabold text-slate-900">לשחזר מאגר ברירת מחדל?</h3>
+      <p class="text-sm text-slate-600">פעולה זו תחזיר את כל השאלות המקוריות ותדרוס שינויים מקומיים.</p>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeRestoreSeedModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">ביטול</button>
+        <button onclick="executeRestoreSeed()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition">כן, שחזר</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900 text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-xl shadow-2xl border border-amber-500/40 z-50 whitespace-nowrap"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    const CATEGORIES = [
+      'הכל',
+      'אחריות ופנקס כללי',
+      'גידור ועבודה בגובה',
+      'פיגומים וסולמות',
+      'טפסות ויציקות',
+      'חפירות וביסוס',
+      'עגורנים והרמה',
+      'חשמל באתר בנייה'
     ];
 
-    const MCQ_TOPICS = {
-      law: { name: 'חוק המכר ותקנים', icon: '⚖️', badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-200' },
-      seal: { name: 'איטום ורטיבות', icon: '💧', badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200' },
-      tile: { name: 'ריצוף ושיפועים', icon: '📐', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200' },
-      struct: { name: 'שלד, בטון וסדיקה', icon: '🏗️', badge: 'bg-rose-100 text-rose-800 dark:bg-rose-900/60 dark:text-rose-200' },
-      plumb: { name: 'אינסטלציה ודלוחין', icon: '🚰', badge: 'bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200' },
-      safety: { name: 'מעקות, מדרגות ופתחים', icon: '🪜', badge: 'bg-purple-100 text-purple-800 dark:bg-purple-900/60 dark:text-purple-200' }
+    // Inline SVG Diagrams (Guaranteed to load offline, zero broken images)
+    const SVG_DIAGRAMS = {
+      guardrail: {
+        title: 'חתך מעקה בטיחות תקני',
+        cat: 'גידור ועבודה בגובה',
+        ref: 'תקנות עבודות בנייה, תקנה 9',
+        desc: 'אזן יד: 0.90–1.15 מ׳ | אזן תיכון: 0.45–0.60 מ׳ | לוח רגל: לפחות 15 ס״מ.',
+        svg: `<svg viewBox="0 0 360 190" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+          <!-- Floor -->
+          <rect x="20" y="150" width="320" height="24" fill="#CBD5E1" rx="3"/>
+          <text x="180" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">רצפת משטח עבודה / תקרה</text>
+          <!-- Posts -->
+          <rect x="70" y="32" width="12" height="118" fill="#1E293B"/>
+          <rect x="278" y="32" width="12" height="118" fill="#1E293B"/>
+          <!-- Top Rail -->
+          <rect x="64" y="38" width="232" height="12" fill="#F59E0B" rx="2"/>
+          <text x="180" y="28" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">אזן יד (עליון) — 0.90 עד 1.15 מ׳</text>
+          <!-- Mid Rail -->
+          <rect x="64" y="88" width="232" height="10" fill="#FBBF24" rx="2"/>
+          <text x="180" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="#92400E">אזן תיכון — 0.45 עד 0.60 מ׳</text>
+          <!-- Toe Board -->
+          <rect x="64" y="128" width="232" height="22" fill="#0F172A" rx="1"/>
+          <text x="180" y="143" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">לוח רגל (פאנל תחתון) — 15 ס״מ לפחות</text>
+          <!-- Dimension Line -->
+          <line x1="42" y1="38" x2="42" y2="150" stroke="#059669" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="42" cy="38" r="3" fill="#059669"/><circle cx="42" cy="150" r="3" fill="#059669"/>
+        </svg>`
+      },
+      ladder: {
+        title: 'זווית הצבה ובליטת סולם נסמך',
+        cat: 'פיגומים וסולמות',
+        ref: 'תקנות עבודות בנייה, תקנה 74',
+        desc: 'יחס הצבה בטוח 1:4 (כ-75°) ובליטה של 1.0 מטר לפחות מעל מפלס הנחיתה.',
+        svg: `<svg viewBox="0 0 360 200" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+          <!-- Ground & Building -->
+          <rect x="20" y="170" width="320" height="16" fill="#CBD5E1"/>
+          <rect x="220" y="70" width="110" height="100" fill="#E2E8F0" stroke="#64748B" stroke-width="1.5"/>
+          <text x="275" y="125" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">מפלס עבודה</text>
+          <!-- Ladder -->
+          <line x1="175" y1="170" x2="232" y2="28" stroke="#0F172A" stroke-width="5"/>
+          <line x1="187" y1="170" x2="244" y2="28" stroke="#0F172A" stroke-width="5"/>
+          <!-- Protrusion Highlight -->
+          <line x1="215" y1="70" x2="232" y2="28" stroke="#F59E0B" stroke-width="6"/>
+          <text x="155" y="45" text-anchor="end" font-size="11" font-weight="800" fill="#B45309">בליטה מעל המפלס: 1.0 מ׳ לפחות</text>
+          <line x1="160" y1="42" x2="220" y2="48" stroke="#B45309" stroke-width="1.5" stroke-dasharray="3 2"/>
+          <!-- 1:4 Ratio -->
+          <line x1="175" y1="160" x2="220" y2="160" stroke="#059669" stroke-width="2"/>
+          <text x="197" y="155" text-anchor="middle" font-size="10" font-weight="800" fill="#059669">1 מ׳</text>
+          <line x1="150" y1="70" x2="150" y2="170" stroke="#059669" stroke-width="2" stroke-dasharray="4 3"/>
+          <text x="142" y="125" text-anchor="end" font-size="11" font-weight="800" fill="#059669">4 מ׳ (75°)</text>
+        </svg>`
+      },
+      scaffold: {
+        title: 'פיגום זקפים — מידות קריטיות',
+        cat: 'פיגומים וסולמות',
+        ref: 'תקנות עבודות בנייה, תקנה 28',
+        desc: 'רוחב משטח עבודה 60 ס״מ לפחות. מרחק מרבי מהקיר: עד 30 ס״מ (אחרת חובת מעקה פנימי).',
+        svg: `<svg viewBox="0 0 360 190" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+          <!-- Building Wall -->
+          <rect x="260" y="20" width="75" height="145" fill="#CBD5E1" stroke="#64748B"/>
+          <text x="297" y="95" text-anchor="middle" font-size="11" font-weight="700" fill="#334155">קיר המבנה</text>
+          <!-- Ground & Baseplates -->
+          <rect x="20" y="165" width="320" height="12" fill="#94A3B8"/>
+          <rect x="55" y="158" width="30" height="7" fill="#0F172A"/>
+          <rect x="195" y="158" width="30" height="7" fill="#0F172A"/>
+          <!-- Standards -->
+          <rect x="67" y="38" width="6" height="120" fill="#1E293B"/>
+          <rect x="207" y="38" width="6" height="120" fill="#1E293B"/>
+          <!-- Cross Braces -->
+          <line x1="70" y1="158" x2="210" y2="95" stroke="#64748B" stroke-width="2" stroke-dasharray="4 2"/>
+          <line x1="70" y1="95" x2="210" y2="158" stroke="#64748B" stroke-width="2" stroke-dasharray="4 2"/>
+          <!-- Platform -->
+          <rect x="64" y="90" width="152" height="10" fill="#F59E0B" rx="2"/>
+          <text x="140" y="82" text-anchor="middle" font-size="11" font-weight="800" fill="#B45309">רוחב משטח: 60 ס״מ+</text>
+          <!-- Wall Gap -->
+          <line x1="216" y1="100" x2="260" y2="100" stroke="#EF4444" stroke-width="2.5"/>
+          <text x="238" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#DC2626">עד 30 ס״מ</text>
+          <!-- Outer Guardrail -->
+          <line x1="70" y1="45" x2="210" y2="45" stroke="#F59E0B" stroke-width="4"/>
+          <text x="140" y="35" text-anchor="middle" font-size="10" font-weight="700" fill="#334155">מעקה בטיחות חיצוני מלא</text>
+        </svg>`
+      },
+      excavation: {
+        title: 'חפירה עמוקה, דיפון ועודפי עפר',
+        cat: 'חפירות וביסוס',
+        ref: 'תקנות עבודות בנייה, תקנה 127-129',
+        desc: 'מעל עומק 1.25 מ׳ חובת דיפון/שיפוע. איסור הנחת עודפי עפר בסמוך לשפת החפירה.',
+        svg: `<svg viewBox="0 0 360 195" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+          <!-- Ground -->
+          <rect x="20" y="75" width="90" height="105" fill="#D6D3D1"/>
+          <rect x="250" y="75" width="90" height="105" fill="#D6D3D1"/>
+          <rect x="110" y="155" width="140" height="25" fill="#A8A29E"/>
+          <!-- Shoring Walls -->
+          <rect x="110" y="75" width="10" height="80" fill="#0F172A"/>
+          <rect x="240" y="75" width="10" height="80" fill="#0F172A"/>
+          <!-- Struts -->
+          <rect x="120" y="100" width="120" height="6" fill="#F59E0B"/>
+          <rect x="120" y="132" width="120" height="6" fill="#F59E0B"/>
+          <!-- Spoil Pile far away -->
+          <path d="M275 75 Q305 32 335 75 Z" fill="#78716C"/>
+          <text x="305" y="28" text-anchor="middle" font-size="10" font-weight="800" fill="#334155">עודפי עפר במרחק בטוח</text>
+          <!-- Depth Dimension -->
+          <line x1="90" y1="75" x2="90" y2="155" stroke="#DC2626" stroke-width="2.5"/>
+          <text x="82" y="118" text-anchor="end" font-size="11" font-weight="800" fill="#DC2626">עומק 1.25 מ׳+</text>
+          <text x="180" y="118" text-anchor="middle" font-size="10" font-weight="800" fill="#0F172A">דיפון ותמיכות</text>
+          <text x="180" y="172" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF">קרקעית התעלה + סולם גישה</text>
+        </svg>`
+      },
+      crane: {
+        title: 'עגורן, קווי מתח ומטען תלוי',
+        cat: 'עגורנים והרמה',
+        ref: 'תקנות הבטיחות בעבודה (עגורנים)',
+        desc: 'אין לעבור מתחת למטען תלוי. חובת תסקיר בודק מוסמך כל 6 חודשים ושמירת מרחק מקווי מתח.',
+        svg: `<svg viewBox="0 0 360 195" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+          <!-- Ground -->
+          <rect x="20" y="165" width="320" height="16" fill="#CBD5E1"/>
+          <!-- Crane Mast & Jib -->
+          <rect x="85" y="38" width="14" height="127" fill="#F59E0B"/>
+          <rect x="55" y="34" width="205" height="10" fill="#0F172A"/>
+          <rect x="48" y="28" width="24" height="20" fill="#475569"/>
+          <!-- Cable & Load -->
+          <line x1="195" y1="44" x2="195" y2="102" stroke="#1E293B" stroke-width="2.5"/>
+          <rect x="172" y="102" width="46" height="28" fill="#10B981" rx="3"/>
+          <text x="195" y="120" text-anchor="middle" font-size="9" font-weight="800" fill="#FFFFFF">מטען</text>
+          <!-- Danger Zone -->
+          <rect x="160" y="132" width="70" height="33" fill="#EF4444" fill-opacity="0.18" stroke="#EF4444" stroke-dasharray="3 2"/>
+          <text x="195" y="153" text-anchor="middle" font-size="9" font-weight="900" fill="#DC2626">אין מעבר!</text>
+          <!-- High Voltage Tower -->
+          <line x1="305" y1="165" x2="305" y2="48" stroke="#334155" stroke-width="4"/>
+          <line x1="280" y1="62" x2="330" y2="62" stroke="#334155" stroke-width="3"/>
+          <text x="305" y="38" text-anchor="middle" font-size="10" font-weight="800" fill="#DC2626">⚡ קו מתח</text>
+          <line x1="260" y1="52" x2="295" y2="52" stroke="#DC2626" stroke-width="2" stroke-dasharray="3 2"/>
+          <text x="275" y="80" text-anchor="middle" font-size="9" font-weight="700" fill="#DC2626">מרחק בטיחות</text>
+        </svg>`
+      },
+      electrical: {
+        title: 'לוח חשמל זמני תקני באתר',
+        cat: 'חשמל באתר בנייה',
+        ref: 'תקנות החשמל – מתקנים זמניים',
+        desc: 'חובה לכלול: ממסר פחת תקני (30mA), הארקה תקינה, דלת נעולה וכבלים מוגבהים מהקרקע.',
+        svg: `<svg viewBox="0 0 360 190" class="w-full h-auto bg-slate-50 rounded-xl border border-slate-200">
+          <!-- Panel Box -->
+          <rect x="115" y="26" width="130" height="132" fill="#E2E8F0" stroke="#0F172A" stroke-width="3" rx="6"/>
+          <rect x="128" y="40" width="104" height="45" fill="#FFFFFF" stroke="#64748B" rx="3"/>
+          <!-- RCD Switch -->
+          <rect x="142" y="50" width="32" height="24" fill="#F59E0B" rx="2"/>
+          <text x="158" y="65" text-anchor="middle" font-size="8" font-weight="900" fill="#0F172A">פחת</text>
+          <rect x="184" y="50" width="34" height="24" fill="#10B981" rx="2"/>
+          <text x="201" y="65" text-anchor="middle" font-size="8" font-weight="900" fill="#FFFFFF">בדיקה</text>
+          <!-- Warning & Lock -->
+          <text x="180" y="114" text-anchor="middle" font-size="22">⚡</text>
+          <text x="180" y="138" text-anchor="middle" font-size="10" font-weight="800" fill="#DC2626">סכנת התחשמלות</text>
+          <!-- Grounding Symbol -->
+          <line x1="180" y1="158" x2="180" y2="174" stroke="#059669" stroke-width="3"/>
+          <line x1="164" y1="174" x2="196" y2="174" stroke="#059669" stroke-width="3"/>
+          <line x1="170" y1="180" x2="190" y2="180" stroke="#059669" stroke-width="2.5"/>
+          <text x="242" y="176" font-size="10" font-weight="800" fill="#059669">← הארקה תקינה</text>
+          <text x="60" y="65" text-anchor="middle" font-size="10" font-weight="800" fill="#0F172A">דלת נעולה</text>
+          <line x1="90" y1="62" x2="115" y2="62" stroke="#0F172A" stroke-width="1.5"/>
+        </svg>`
+      }
     };
 
-    /*************************************************************************
-     * GENERATE 160+ DIVERSE MULTIPLE-CHOICE QUESTIONS
-     *************************************************************************/
-    function generateMcqBank() {
-      const bank = [
-        { id: 'm1', topic: 'law', q: 'מהי תקופת הבדק עבור ליקוי במוצרי מסגרות ונגרות (לרבות אלומיניום ופלסטיק)?', opts: ['שנה אחת', 'שנתיים', 'שלוש שנים', 'ארבע שנים'], ans: 1, exp: 'לפי התוספת לחוק המכר (דירות), תקופת הבדק למוצרי מסגרות ונגרות היא שנתיים.', phrase: 'ליקוי במוצרי מסגרות', type: 'sale', std: '1068' },
-        { id: 'm2', topic: 'law', q: 'מהי תקופת האחריות הכוללת בחוק המכר (דירות) לאחר תום תקופת הבדק?', opts: ['שנה נוספת', 'שנתיים נוספות', 'שלוש שנים נוספות', 'חמש שנים נוספות'], ans: 2, exp: 'תקופת האחריות נמשכת 3 שנים מתחילת סיומה של תקופת הבדק.', phrase: 'תקופת האחריות', type: 'sale' },
-        { id: 'm3', topic: 'seal', q: 'מהו משך בדיקת ההצפה התקנית המינימלי למרפסת פתוחה או גג שטוח?', opts: ['12 שעות', '24 שעות', '48 שעות', '72 שעות'], ans: 3, exp: 'בדיקת הצפה תקנית נמשכת 72 שעות (3 יממות) כדי לאתר כשלי איטום זעירים.', phrase: 'איטום', type: 'planning', std: '1476' },
-        { id: 'm4', topic: 'safety', q: 'מהו הגובה המינימלי הנדרש למעקה מגן במרפסת שמש?', opts: ['90 ס"מ', '100 ס"מ', '105 ס"מ', '115 ס"מ'], ans: 2, exp: 'לפי תקנות התכנון והבנייה ות"י 1142, גובה המעקה המינימלי הוא 105 ס"מ.', phrase: 'גובה מעקה', type: 'planning', std: '1142' },
-        { id: 'm5', topic: 'safety', q: 'מהו הגובה המינימלי נטו לחדר מגורים לפי תקנות התכנון והבנייה?', opts: ['2.20 מטר', '2.40 מטר', '2.50 מטר', '2.70 מטר'], ans: 2, exp: 'גובה חדר מגורים מינימלי הוא 2.50 מטר נטו.', phrase: 'גובה חדר', type: 'planning', std: '1918' },
-        { id: 'm6', topic: 'seal', q: 'איזה סימן מצביע באופן מובהק על עיבוי (קונדנסציה) ולא על נזילת צנרת?', opts: ['עובש וטיפות מים באזורי גשרי קור בעיקר בחורף', 'ירידת לחץ קבועה בשעון המים', 'רטיבות מקומית מתחת לברז בלבד', 'זרם מים חם מאחורי הפנל'], ans: 0, exp: 'עיבוי נוצר כאשר אוויר לח פוגש משטח קר (גשר קור) ומתאפיין בעובש בפינות חיצוניות.', phrase: 'רטיבות', type: 'planning', std: '1045' }
-      ];
-
-      let idCounter = 10;
-
-      // 1) Tile slope calculations (~40 Qs)
-      const tileLengths = [2.0, 2.5, 3.0, 3.5, 4.0, 5.0];
-      const tileDrops = [8, 12, 18, 25, 32, 45, 60];
-      for (const L of tileLengths) {
-        for (const d of tileDrops) {
-          const pct = ((d / (L * 1000)) * 100).toFixed(2);
-          const ok = parseFloat(pct) >= 1.0;
-          bank.push({
-            id: `mcq_${idCounter++}`, topic: 'tile',
-            q: `במרפסת באורך ${L.toFixed(1)} מ' נמדדה ירידת גובה של ${d} מ"מ לכיוון הנקז. מהו השיפוע ומה הסטטוס?`,
-            opts: [
-              `${pct}% — ${ok ? 'תקין (עומד ב-1.0%)' : 'ליקוי (מתחת ל-1.0%)'}`,
-              `${(parseFloat(pct) + 1.2).toFixed(2)}% — תקין`,
-              `${(parseFloat(pct) / 2).toFixed(2)}% — תקין`,
-              `${(parseFloat(pct) * 2).toFixed(2)}% — דורש החלפה`
-            ],
-            ans: 0,
-            exp: `חישוב: (${d} ÷ ${L * 1000}) × 100 = ${pct}%. ${ok ? 'השיפוע עומד בדרישת הניקוז המינימלית.' : 'השיפוע נמוך מ-1% ועלול לגרום להיקוות שלוליות.'}`,
-            phrase: 'ריצוף', type: 'sale', std: '1555'
-          });
-        }
-      }
-
-      // 2) Crack widths (~30 Qs)
-      const crackW = [0.2, 0.5, 0.9, 1.3, 1.7, 2.4, 3.5];
-      const crackLocs = ['קיר בלוקים פנים', 'תקרת סלון', 'קיר ממ"ד', 'עמוד קונסטרוקטיבי', 'משקוף חלון חיצוני'];
-      for (const w of crackW) {
-        for (const loc of crackLocs) {
-          const sev = w >= 1.5;
-          bank.push({
-            id: `mcq_${idCounter++}`, topic: 'struct',
-            q: `נמדד סדק ברוחב ${w.toFixed(1)} מ"מ ב${loc}. כיצד מסווגים אותו ביחס לסף 1.5 מ"מ בחוק המכר?`,
-            opts: [
-              sev ? 'ליקוי מהותי מעל 1.5 מ"מ — מחייב בחינה הנדסית ותיקון' : 'סדק קל/נימי מתחת ל-1.5 מ"מ — מעקב ותיקון מקומי',
-              'מצב תקין שאין לתעד בדו"ח',
-              'תקלת צנרת מים קרים בלבד',
-              'הרס מלא המחייב פינוי מיידי'
-            ],
-            ans: 0,
-            exp: `רוחב הסדק שנמדד הוא ${w.toFixed(1)} מ"מ. ${sev ? 'חריגה מ-1.5 מ"מ נחשבת לליקוי מהותי לפי התוספת לחוק המכר.' : 'סדק קטן מ-1.5 מ"מ נחשב לרוב כסדק התכווצות נימי.'}`,
-            phrase: 'סדקים', type: 'sale'
-          });
-        }
-      }
-
-      // 3) Law of Sale Bedek Periods (~32 Qs)
-      const bedek = [
-        { it: 'ליקוי בריצוף ובחיפוי פנים', y: '2 שנים' },
-        { it: 'כשל בתפקוד מערכות מכונות ודודים', y: '3 שנים' },
-        { it: 'כשל לרבות נזילות במערכות צנרת וביוב', y: '4 שנים' },
-        { it: 'כשל במערכת איטום מבנים', y: '4 שנים' },
-        { it: 'סדקים מעל 1.5 מ"מ ברכיבים לא נושאים', y: '5 שנים' },
-        { it: 'התנתקות או התפוררות חיפויי חוץ', y: '7 שנים' },
-        { it: 'ליקוי בפיתוח חצר וריצוף חוץ', y: '3 שנים' },
-        { it: 'ליקוי במוצרי מסגרות ואלומיניום', y: '2 שנים' }
-      ];
-      const ctxs = ['בפרוטוקול מסירה ראשוני', 'בחוות דעת לבית משפט', 'בבדיקת דירת קבלן חדשה', 'במהלך תביעת חוק המכר'];
-      for (const b of bedek) {
-        for (const c of ctxs) {
-          const allOpts = ['1 שנה', '2 שנים', '3 שנים', '4 שנים', '5 שנים', '7 שנים'];
-          const choices = [b.y, ...allOpts.filter(o => o !== b.y).slice(0, 3)];
-          bank.push({
-            id: `mcq_${idCounter++}`, topic: 'law',
-            q: `במסגרת ${c}: מהי תקופת הבדק עבור "${b.it}"?`,
-            opts: choices,
-            ans: 0,
-            exp: `על פי התוספת לחוק המכר (דירות), תקופת הבדק עבור ${b.it} היא ${b.y} מיום מסירת הדירה.`,
-            phrase: 'תקופת בדק', type: 'sale'
-          });
-        }
-      }
-
-      // 4) Moisture meter readings (~25 Qs)
-      const moistVals = [15, 24, 32, 48, 65, 82];
-      const mRooms = ['חדר רחצה הורים', 'מטבח מתחת לכיור', 'סלון ליד ויטרינה', 'חדר שינה צפוני'];
-      for (const mv of moistVals) {
-        for (const mr of mRooms) {
-          const wet = mv >= 40;
-          bank.push({
-            id: `mcq_${idCounter++}`, topic: 'seal',
-            q: `מד לחות אינדוקטיבי ב${mr} הראה קריאה יחסית של ${mv}%. מהי המשמעות ההנדסית?`,
-            opts: [
-              wet ? 'רמת לחות חריגה המעידה על חשד לכשל איטום או נזילה' : 'קריאה יבשה עד נמוכה (ללא אינדיקציה לנזילה פעילה)',
-              'חובה להחליף את לוח החשמל',
-              'הקיר עומד בתקן האקוסטי',
-              'מצב שמעיד על לחץ מים נמוך בדוד'
-            ],
-            ans: 0,
-            exp: `ערך של ${mv}% ${wet ? 'נחשב גבוה ומחייב בדיקת איתור נזילות או הצפה.' : 'נמצא בטווח התקין ליובש יחסי בקיר.'}`,
-            phrase: 'רטיבות', type: 'planning', std: '1752'
-          });
-        }
-      }
-
-      // 5) Plumbing slopes (~25 Qs)
-      const pSlopes = [0.4, 0.9, 1.5, 2.2, 3.0, 4.8];
-      const pDiams = ['50 מ"מ', '75 מ"מ', '110 מ"מ', '160 מ"מ'];
-      for (const ps of pSlopes) {
-        for (const pd of pDiams) {
-          const ok = ps >= 1.5 && ps <= 4.0;
-          bank.push({
-            id: `mcq_${idCounter++}`, topic: 'plumb',
-            q: `בבדיקת קו דלוחין בקוטר ${pd} נמצא שיפוע של ${ps.toFixed(1)}%. מהי המסקנה?`,
-            opts: [
-              ok ? 'שיפוע תקין המאפשר זרימה וניקוי עצמי' : (ps < 1.5 ? 'שיפוע מתון מדי — סכנת סתימות והצטברות מוצקים' : 'שיפוע תלול מדי — סכנת היפרדות נוזל ממוצקים'),
-              'תקין בכל מקרה ללא קשר לשיפוע',
-              'מחייב התקנת משאבת הגברת לחץ',
-              'דורש ציפוי אפוקסי לקירות'
-            ],
-            ans: 0,
-            exp: `שיפוע של ${ps.toFixed(1)}% בקוטר ${pd} ${ok ? 'עומד בטווח המומלץ (1.5%–4.0%).' : 'חורג מהטווח התקני ודורש תיקון.'}`,
-            phrase: 'סידורים תברואתיים', type: 'planning', std: '1205'
-          });
-        }
-      }
-
-      // 6) Safety / Stairs / Railings (~15 Qs)
-      const railHeights = [92, 98, 102, 105, 110];
-      const stairRooms = ['מרפסת שמש', 'חדר מדרגות', 'גג שטוח נגיש'];
-      for (const rh of railHeights) {
-        for (const sr of stairRooms) {
-          const ok = rh >= 105;
-          bank.push({
-            id: `mcq_${idCounter++}`, topic: 'safety',
-            q: `גובה המעקה שנמדד ב${sr} הוא ${rh} ס"מ מעל המפלס הגמור. האם הוא עומד בתקן?`,
-            opts: [
-              ok ? 'תקין (לפחות 105 ס"מ)' : 'ליקוי בטיחות חמור (מתחת ל-105 ס"מ)',
-              'תקין רק בדירות גן',
-              'נדרש גובה של 85 ס"מ בלבד',
-              'תלוי בצבע המעקה'
-            ],
-            ans: 0,
-            exp: `תקן 1142 ותקנות התכנון והבנייה מחייבים גובה מעקה של לפחות 105 ס"מ. ${ok ? 'הגובה שנמדד עומד בדרישה.' : 'הגובה נמוך מהמותר ומהווה סכנת נפילה.'}`,
-            phrase: 'גובה מעקה', type: 'planning', std: '1142'
-          });
-        }
-      }
-
-      return bank;
-    }
-
-    /*************************************************************************
-     * GENERATE 70 FIELD SIMULATIONS (7 per topic × 10 topics)
-     *************************************************************************/
-    function rand(min, max, dec = 0) {
-      return Number((Math.random() * (max - min) + min).toFixed(dec));
-    }
-
-    function generate70Simulations() {
-      const sims = [];
-      for (let i = 1; i <= 7; i++) {
-        // Topic 1: Tile slopes
-        const len = rand(2.2, 5.2, 1), drop = Math.floor(rand(8, 65));
-        const slope = ((drop / (len * 1000)) * 100).toFixed(2);
-        sims.push({
-          id: `sim_t1_${i}`, topicId: 't1', title: `שיפוע ריצוף במרפסת #${i}`,
-          finding: `אורך מסלול: <strong>${len} מ'</strong> | הפרש גובה לנקז: <strong>${drop} מ"מ</strong> (שיפוע: <strong>${slope}%</strong>).`,
-          expectedPass: parseFloat(slope) >= 1.0,
-          exp: `חישוב השיפוע הוא ${slope}%. דרישת המינימום לניקוז תקין היא 1.0%.`,
-          phrase: 'ריצוף', type: 'sale', std: '1555', userChoice: null
-        });
-
-        // Topic 2: Waterproofing flood test
-        const wDrop = Math.floor(rand(0, 12));
-        sims.push({
-          id: `sim_t2_${i}`, topicId: 't2', title: `בדיקת הצפה (72 שעות) #${i}`,
-          finding: `ירידת מפלס מים לאחר קיזוז אידוי: <strong>${wDrop} מ"מ</strong>.`,
-          expectedPass: wDrop <= 2,
-          exp: `ירידה של עד 2 מ"מ מיוחסת לאידוי טבעי; ירידה גבוהה יותר מעידה על כשל איטום.`,
-          phrase: 'איטום', type: 'planning', std: '1476', userChoice: null
-        });
-
-        // Topic 3: Plumbing / Drainage
-        const pSl = rand(0.5, 5.2, 1);
-        sims.push({
-          id: `sim_t3_${i}`, topicId: 't3', title: `שיפוע קו מי דלוחין #${i}`,
-          finding: `בדיקת פנים-צנרת (קוטר 75 מ"מ) הראתה שיפוע של <strong>${pSl}%</strong>.`,
-          expectedPass: pSl >= 1.5 && pSl <= 4.0,
-          exp: `הטווח התקני המקובל הוא 1.5%–4.0% למניעת סתימות או הפרדת מוצקים.`,
-          phrase: 'סידורים תברואתיים', type: 'planning', std: '1205', userChoice: null
-        });
-
-        // Topic 4: Structural cracks
-        const cw = rand(0.3, 4.0, 1);
-        sims.push({
-          id: `sim_t4_${i}`, topicId: 't4', title: `מדידת סדק בקיר פנים #${i}`,
-          finding: `מד סדקים הראה רוחב סדק של <strong>${cw} מ"מ</strong> בקיר בלוקים לא נושא.`,
-          expectedPass: cw <= 1.5,
-          exp: `הסף המקובל בחוק המכר לסדקים בקיר לא נושא הוא 1.5 מ"מ.`,
-          phrase: 'סדקים', type: 'sale', userChoice: null
-        });
-
-        // Topic 5: Concrete cover
-        const cov = Math.floor(rand(12, 42));
-        sims.push({
-          id: `sim_t5_${i}`, topicId: 't5', title: `עובי כיסוי ברזל בבטון #${i}`,
-          finding: `בדיקה מגנטית הראתה עובי כיסוי בטון של <strong>${cov} מ"מ</strong> מעל ברזל הזיון (רכיב חשוף).`,
-          expectedPass: cov >= 25,
-          exp: `ברכיב בטון חשוף לחוץ נדרש כיסוי של לפחות 25 מ"מ למניעת קורוזיה.`,
-          phrase: 'אי-התאמה', type: 'sale', std: '466', userChoice: null
-        });
-
-        // Topic 6: Plaster & Cladding deviation
-        const pDev = Math.floor(rand(2, 16));
-        sims.push({
-          id: `sim_t6_${i}`, topicId: 't6', title: `מישוריות קיר מטויח #${i}`,
-          finding: `בדיקה בסרגל 2 מ' הראתה סטייה/מרווח של <strong>${pDev} מ"מ</strong>.`,
-          expectedPass: pDev <= 5,
-          exp: `סטייה מותרת בטיח פנים אינה עולה בדרך כלל על 5 מ"מ בסרגל של 2 מ'.`,
-          phrase: 'אי-התאמה', type: 'sale', std: '1920', userChoice: null
-        });
-
-        // Topic 7: Aluminum & Openings
-        const winGap = rand(0.5, 6.0, 1);
-        sims.push({
-          id: `sim_t7_${i}`, topicId: 't7', title: `אטימות מרווח בחלון אלומיניום #${i}`,
-          finding: `נמדד מרווח אטימה חופשי של <strong>${winGap} מ"מ</strong> בין כנף החלון למשקוף.`,
-          expectedPass: winGap <= 2.0,
-          exp: `מרווח גדול מ-2 מ"מ מאפשר חדירת מים, רוח ורעש ומהווה ליקוי אלומיניום.`,
-          phrase: 'ליקוי במוצרי מסגרות', type: 'sale', std: '1068', userChoice: null
-        });
-
-        // Topic 8: Railings & Stairs safety
-        const rH = Math.floor(rand(94, 114));
-        sims.push({
-          id: `sim_t8_${i}`, topicId: 't8', title: `גובה מעקה מגן במרפסת #${i}`,
-          finding: `מדידה מהמפלס הגמור לראש המסעד הראתה <strong>${rH} ס"מ</strong>.`,
-          expectedPass: rH >= 105,
-          exp: `גובה מינימלי חובה למעקה בטיחות הוא 105 ס"מ לפי תקנות התכנון והבנייה.`,
-          phrase: 'גובה מעקה', type: 'planning', std: '1142', userChoice: null
-        });
-
-        // Topic 9: Thermal moisture & condensation
-        const moist = Math.floor(rand(16, 86));
-        sims.push({
-          id: `sim_t9_${i}`, topicId: 't9', title: `קריאת מד לחות בקיר סמוך למקלחת #${i}`,
-          finding: `קריאה יחסית במד לחות: <strong>${moist}%</strong> (מדידה בסמוך לקיר ייחוס יבש 18%).`,
-          expectedPass: moist < 40,
-          exp: `ערך של 40% ומעלה מעיד על רטיבות חריגה הדורשת בדיקת מצלמה תרמית ואיתור נזילה.`,
-          phrase: 'רטיבות', type: 'planning', std: '1045', userChoice: null
-        });
-
-        // Topic 10: Legal & Sale Law notice
-        const repDays = Math.floor(rand(60, 480));
-        sims.push({
-          id: `sim_t10_${i}`, topicId: 't10', title: `הודעה על אי-התאמה לפי חוק המכר #${i}`,
-          finding: `הרוכש מסר הודעה בכתב לקבלן על ליקוי שניתן לגלותו במסירה לאחר <strong>${repDays} ימים</strong> מיום המסירה.`,
-          expectedPass: repDays <= 365,
-          exp: `יש להודיע לקבלן תוך שנה אחת (365 ימים) על אי-התאמה הניתנת לגילוי סביר במועד המסירה.`,
-          phrase: 'הודעה על אי-התאמה', type: 'sale', userChoice: null
-        });
-      }
-      return sims;
-    }
-
-    /*************************************************************************
-     * TRUE / FALSE RAPID REVIEW DECK
-     *************************************************************************/
-    const TF_BANK = [
-      { q: 'תקופת הבדק עבור כשל במערכת איטום מבנים היא 4 שנים.', ans: true, exp: 'נכון — לפי התוספת לחוק המכר (דירות).', phrase: 'תקופת בדק', type: 'sale', std: '1752' },
-      { q: 'הגובה המינימלי של מעקה בטיחות במרפסת שמש הוא 90 ס"מ בלבד.', ans: false, exp: 'לא נכון — הגובה המינימלי הוא 105 ס"מ לפי תקנות התכנון והבנייה ות"י 1142.', phrase: 'גובה מעקה', type: 'planning', std: '1142' },
-      { q: 'בדיקת הצפה תקנית לגג שטוח נמשכת לפחות 72 שעות.', ans: true, exp: 'נכון — 3 יממות מלאות במפלס מים מבוקר.', phrase: 'איטום', type: 'planning', std: '1476' },
-      { q: 'סדק ברוחב 3.0 מ"מ בקיר בלוקים פנים נחשב סדק נימי תקין.', ans: false, exp: 'לא נכון — מעל 1.5 מ"מ נחשב ליקוי מהותי בחוק המכר.', phrase: 'סדקים', type: 'sale' },
-      { q: 'בתקופת האחריות (3 שנים לאחר הבדק), חובת ההוכחה מוטלת על הקבלן.', ans: false, exp: 'לא נכון — בתקופת האחריות חובת ההוכחה מוטלת על הקונה.', phrase: 'תקופת האחריות', type: 'sale' },
-      { q: 'השיפוע המינימלי המקובל לריצוף במרפסת חיצונית הוא 1.0%.', ans: true, exp: 'נכון — ירידה של לפחות 1 ס"מ לכל מטר אורך.', phrase: 'ריצוף', type: 'sale', std: '1555' },
-      { q: 'מצלמה תרמית מזהה רטיבות לרוב ככתם בצבע קר (כחול/סגול) בשל אידוי.', ans: true, exp: 'נכון — אידוי המים מצנן את פני השטח ויש לאמת במד לחות.', phrase: 'רטיבות', type: 'planning', std: '1045' },
-      { q: 'תקופת הבדק עבור התנתקות חיפויי חוץ היא 7 שנים.', ans: true, exp: 'נכון — אחד הסעיפים הארוכים ביותר בתוספת לחוק המכר.', phrase: 'חיפוי', type: 'sale', std: '1555' }
+    // Expanded Seed Questions (includes Electrical, Cranes, Height, Scaffolds, Excavations, Formwork, Admin)
+    const SEED_QUESTIONS = [
+      { id: 'q1', category: 'אחריות ופנקס כללי', question: 'על מי חלה החובה החוקית למנות מנהל עבודה לאתר בנייה ולדווח על המינוי למפקח עבודה אזורי?', options: ['על מבצע הבנייה (הקבלן)', 'על מתכנן השלד', 'על יזם הפרויקט בלבד', 'על מפקח העבודה'], correct: 0, explanation: 'מבצע הבנייה חייב למנות מנהל עבודה מוסמך לכל אתר בנייה ולהודיע על כך בכתב למפקח העבודה האזורי.', ref: 'תקנות עבודות בנייה, תקנה 2-3' },
+      { id: 'q2', category: 'אחריות ופנקס כללי', question: 'מהו פרק הזמן הנדרש לשמירת הפנקס הכללי של האתר לאחר גמר עבודות הבנייה?', options: ['חצי שנה', 'שנה אחת', '3 שנים', '7 שנים'], correct: 2, explanation: 'יש לשמור את הפנקס הכללי (כולל תיעוד בדיקות, אישורים ותאונות) למשך 3 שנים לפחות.', ref: 'פקודת הבטיחות בעבודה' },
+      { id: 'q3', category: 'אחריות ופנקס כללי', question: 'הגעת לאתר בבוקר וגילית שמנהל העבודה נעדר באופן בלתי צפוי. מה עליך לעשות?', options: ['להמשיך לעבוד כרגיל עד הצהריים', 'להפסיק את העבודה עד למינוי מנהל עבודה ממלא מקום מוסמך', 'לבקש מהמהנדס המפקח לנהל את העבודה', 'למנות פועל ותיק כמנהל עבודה'], correct: 1, explanation: 'אסור לבצע עבודות בנייה באתר ללא מנהל עבודה מוסמך שנמצא וממלא את תפקידו.', ref: 'תקנות עבודות בנייה, תקנה 5' },
+      { id: 'q4', category: 'אחריות ופנקס כללי', question: 'במקרה של תאונת עבודה קטלנית או פציעה קשה באתר (מעל 3 ימי היעדרות), למי חובה לדווח?', options: ['רק לקצין הבטיחות של החברה', 'למפקח העבודה האזורי (ובהקדם האפשרי בתאונה קשה/קטלנית גם טלפונית)', 'רק למשטרת ישראל', 'רק לביטוח לאומי בסוף החודש'], correct: 1, explanation: 'בתאונה שגרמה להיעדרות מעל 3 ימים יש לדווח בכתב למפקח עבודה אזורי. במוות או פציעה קשה – מידית ויש לשמר את הזירה.', ref: 'פקודת התאונות ומחלות משלח יד' },
+      { id: 'q5', category: 'גידור ועבודה בגובה', question: 'מאיזה גובה נחשבת עבודה ל"עבודה בגובה" המחייבת הדרכה תקופתית וציוד מגן מתאים?', options: ['1.5 מטר', '2.0 מטר', '2.5 מטר', '3.0 מטר'], correct: 1, explanation: 'כל עבודה בגובה 2.0 מטרים ומעלה מעל פני משטח העבודה/קרקע מוגדרת כעבודה בגובה.', ref: 'תקנות עבודה בגובה', diagram: 'guardrail' },
+      { id: 'q6', category: 'גידור ועבודה בגובה', question: 'מהם הגבהים התקניים של מעקה בטיחות תקני (אזן יד, אזן תיכון ולוח רגל)?', options: ['אזן יד 0.90–1.15 מ׳, אזן תיכון 0.45–0.60 מ׳, לוח רגל 15 ס״מ לפחות', 'אזן יד 0.80 מ׳, אזן תיכון 0.40 מ׳, לוח רגל 10 ס״מ', 'אזן יד 1.20 מ׳, אזן תיכון 0.70 מ׳, לוח רגל 20 ס״מ', 'אזן יד 1.00 מ׳ בלבד ללא חובת לוח רגל'], correct: 0, explanation: 'מעקה תקני מורכב מאזן יד 0.90–1.15 מ׳, אזן תיכון 0.45–0.60 מ׳, ולוח רגל 15 ס״מ לפחות.', ref: 'תקנות עבודות בנייה, תקנה 9', diagram: 'guardrail' },
+      { id: 'q7', category: 'גידור ועבודה בגובה', question: 'מהו תוקף אישור הדרכה לעבודה בגובה (מיום ביצוע ההדרכה)?', options: ['שנה אחת', 'שנתיים', '3 שנים', '5 שנים'], correct: 1, explanation: 'הדרכה לעבודה בגובה תקפה לשנתיים, ולאחר מכן חובה לעבור הדרכת רענון.', ref: 'תקנות עבודה בגובה' },
+      { id: 'q8', category: 'גידור ועבודה בגובה', question: 'מהי החובה בנוגע לפתח בתקרה או ברצפה (כגון פיר מעלית או פתח שירות)?', options: ['מספיק לשים סרט סימון אדום-לבן', 'חובה לגדר במעקה תקני או לכסות בכיסוי חסון ומקובע ומשולט', 'מספיק להזהיר את העובדים בעל פה', 'אין חובת גידור אם הפתח קטן ממטר'], correct: 1, explanation: 'פתח שיש סכנת נפילת אדם דרכו חייב להיות מגודר במעקה תקני או מכוסה בכיסוי חזק, מקובע ומשולט.', ref: 'תקנות עבודות בנייה, תקנה 11', diagram: 'guardrail' },
+      { id: 'q9', category: 'פיגומים וסולמות', question: 'מהו הרוחב המינימלי של משטח עבודה על פיגום (לעובד ולחומרים)?', options: ['40 ס״מ', '60 ס״מ', '80 ס״מ', '120 ס״מ'], correct: 1, explanation: 'הרוחב המינימלי של משטח עבודה תקני על פיגום הוא 60 ס״מ.', ref: 'תקנות עבודות בנייה, תקנה 28', diagram: 'scaffold' },
+      { id: 'q10', category: 'פיגומים וסולמות', question: 'מתי חובה לבדוק פיגום ולתעד את הבדיקה בפנקס הכללי?', options: ['פעם בחודש בלבד', 'פעם בשנה על ידי בודק מוסמך', 'לפני תחילת השימוש, פעם בשבוע, ולאחר הפסקת עבודה, סערה או רוח חזקה', 'רק אם אחד העובדים מתלונן'], correct: 2, explanation: 'מנהל העבודה חייב לבדוק את הפיגום לפני השימוש הראשון, אחת ל-7 ימים, ולאחר סערה/רוחות חזקות/הפסקת עבודה.', ref: 'תקנות עבודות בנייה, תקנה 63', diagram: 'scaffold' },
+      { id: 'q11', category: 'פיגומים וסולמות', question: 'כמה לפחות חייב סולם נסמך לבלוט מעל משטח העבודה/הנחיתה שאליו הוא מוביל?', options: ['0.5 מטר', '0.75 מטר', '1.0 מטר', '1.5 מטר'], correct: 2, explanation: 'סולם נסמך חייב לבלוט לפחות 1 מטר מעל המפלס שאליו הוא מגיע.', ref: 'תקנות עבודות בנייה, תקנה 74', diagram: 'ladder' },
+      { id: 'q12', category: 'פיגומים וסולמות', question: 'מהי זווית ההצבה המומלצת לסולם נסמך (יחס מרחק בסיס מהקיר לגובה ההשענה)?', options: ['1:1 (45°)', '1:2 (63°)', '1:4 (כ-75°)', '1:6 (80°)'], correct: 2, explanation: 'הזווית הבטוחה לסולם נסמך היא יחס של 1 (מרחק מהקיר) ל-4 (גובה), כ-75 מעלות.', ref: 'תקנות עבודות בנייה, תקנה 74', diagram: 'ladder' },
+      { id: 'q13', category: 'טפסות ויציקות', question: 'מי חייב לבדוק ולאשר את תקינות ויציבות הטפסות והתומכות לפני יציקת בטון?', options: ['נהג משאית המיקסר', 'מנהל העבודה (ובפרויקטים מורכבים גם בתיאום מהנדס)', 'מפעיל המשאבה', 'מנהל החשבונות'], correct: 1, explanation: 'לפני כל יציקת בטון חובה שמנהל העבודה יבדוק את הטפסות, הקשירות והתומכות ויתעד זאת בפנקס הכללי.', ref: 'תקנות עבודות בנייה, תקנה 106-112' },
+      { id: 'q14', category: 'טפסות ויציקות', question: 'מתי מותר לפרק טפסות ותומכות של תקרה יצוקה?', options: ['24 שעות לאחר היציקה', 'רק לאחר שהבטון הגיע לחוזק הנדרש ובהתאם להנחיות מתכנן השלד', 'מתי שקבלן השלד מבקש לשחרר את העצים', 'תמיד בדיוק לאחר 7 ימים ללא בדיקה'], correct: 1, explanation: 'פירוק טפסות מתבצע רק לפי חוזק הבטון הנדרש ואישור מתכנן השלד.', ref: 'תקנות עבודות בנייה, תקנה 113' },
+      { id: 'q15', category: 'חפירות וביסוס', question: 'מאיזה עומק חפירה חובה לבצע דיפון או שיפוע בטוח למניעת התמוטטות דפנות?', options: ['0.80 מטר', '1.00 מטר', '1.25 מטר', '2.00 מטר'], correct: 2, explanation: 'בכל חפירה שעומקה עולה על 1.25 מטרים חובה לדפן את הדפנות או לבצע שיפוע תקני.', ref: 'תקנות עבודות בנייה, תקנה 127', diagram: 'excavation' },
+      { id: 'q16', category: 'חפירות וביסוס', question: 'מה חובה לבדוק לפני התחלת עבודות חפירה או קידוח באזור עירוני?', options: ['מחירי הדלק באזור', 'איתור ומיפוי תשתיות תת-קרקעיות (חשמל, מים, גז, תקשורת)', 'צבע הכבלים בעמודי התאורה', 'אין צורך לבדוק'], correct: 1, explanation: 'לפני חפירה חובה לאתר את כל הקווים התת-קרקעיים בתיאום עם הגופים הרלוונטיים.', ref: 'תקנות עבודות בנייה, תקנה 126', diagram: 'excavation' },
+      { id: 'q17', category: 'חפירות וביסוס', question: 'היכן אסור להניח את עודפי העפר שהוצאו מחפירה עמוקה?', options: ['במרחק בטוח משפת החפירה', 'סמוך מאוד לשפת החפירה (יוצר עומס יתר וסכנת קריסה)', 'בתוך משאית פינוי', 'באתר שפיכה מורשה'], correct: 1, explanation: 'שפיכת עפר בסמוך לשפת החפירה מעמיסה על הדופן ועלולה לגרום לקריסה מיידית.', ref: 'תקנות עבודות בנייה, תקנה 129', diagram: 'excavation' },
+      { id: 'q18', category: 'עגורנים והרמה', question: 'כל כמה זמן חייב עגורן צריח לעבור בדיקה של בודק מוסמך (תסקיר בדיקה)?', options: ['פעם בחודש', 'פעם ב-3 חודשים', 'פעם ב-6 חודשים (חצי שנה)', 'פעם ב-3 שנים'], correct: 2, explanation: 'עגורנים ומכונות הרמה חייבים בבדיקה ותסקיר בתוקף של בודק מוסמך לפחות אחת ל-6 חודשים.', ref: 'פקודת הבטיחות בעבודה – מכונות הרמה', diagram: 'crane' },
+      { id: 'q19', category: 'עגורנים והרמה', question: 'מי רשאי לאותת למפעיל עגורן (עגורנאי) בעת הרמת והנפת מטענים?', options: ['כל פועל שיודע לסמן בידיים', 'אתת מוסמך בעל רישיון/תעודה מתאימה', 'הנהג שמביא את הסחורה', 'מנהל העבודה בלבד ללא תעודת אתת'], correct: 1, explanation: 'הכוונה ואיתות למפעיל עגורן תתבצע רק על ידי אתת מוסמך.', ref: 'תקנות הבטיחות בעבודה (עגורנים)', diagram: 'crane' },
+      { id: 'q20', category: 'עגורנים והרמה', question: 'מהי ההנחיה המרכזית לגבי שהייה מתחת למטען תלוי של עגורן?', options: ['מותר רק עם קסדה', 'מותר לעבור מהר מתחת למטען', 'חל איסור מוחלט לעמוד או לעבור מתחת למטען תלוי', 'מותר רק למנהל העבודה'], correct: 2, explanation: 'חל איסור מוחלט על שהייה או מעבר מתחת למטען תלוי בכל תנאי.', ref: 'תקנות עבודות בנייה – הרמת מטענים', diagram: 'crane' },
+      { id: 'q21', category: 'עגורנים והרמה', question: 'מהי החובה כאשר שני עגורני צריח פועלים באותו אתר ושטחי הסיבוב שלהם חופפים?', options: ['לעבוד מהר כדי לא להתנגש', 'התקנת מערכת למניעת התנגשות, תיאום נהלי קשר וגובהי זרועות ברורים', 'להפעיל רק אחד פעם בשבוע', 'אין צורך בתיאום אם רואים טוב'], correct: 1, explanation: 'באתרים עם חפיפה חובה ליישם תיאום בטיחותי הדוק ומערכות למניעת התנגשות בין העגורנים.', ref: 'תקנות הבטיחות בעבודה (עגורנים)', diagram: 'crane' },
+      { id: 'q22', category: 'עגורנים והרמה', question: 'באיזה מצב יש להפסיק מיידית עבודה עם עגורן צריח ולשחרר את בלם הסיבוב (שבשבת)?', options: ['כאשר השמש זורחת', 'כאשר עוצמת הרוח עולה מעל המותר לפי הוראות היצרן או בזמן סופת ברקים', 'כאשר העובד בהפסקה', 'כשמגיע מפקח לאתר'], correct: 1, explanation: 'רוח חזקה מעל המותר וסופת ברקים מסכנים את יציבות העגורן ומחייבים הפסקת עבודה מיידית.', ref: 'תקנות הבטיחות בעבודה (עגורנים)', diagram: 'crane' },
+      { id: 'q23', category: 'חשמל באתר בנייה', question: 'מהו הדבר החשוב ביותר שחובה להתקין בלוח חשמל זמני באתר בנייה להגנה מהתחשמלות?', options: ['מנעול בלבד', 'מפסק מגן לזרם דלף (ממסר פחת 30mA) תקני והארקה תקינה', 'כבל מאריך כתום', 'מדבקה אדומה'], correct: 1, explanation: 'לוחות חשמל באתר חייבים לכלול ממסר פחת תקני, הארקה תקינה ודלת נעולה.', ref: 'תקנות החשמל – מתקנים זמניים', diagram: 'electrical' },
+      { id: 'q24', category: 'חשמל באתר בנייה', question: 'כל כמה זמן מומלץ לבדוק את תקינות כפתור הבדיקה (TEST) של ממסר הפחת בלוח החשמל הזמני?', options: ['פעם ב-5 שנים', 'פעם בשנה בלבד', 'באופן שוטף (לפחות אחת לחודש / לפני תחילת עבודות עיקריות)', 'אסור ללחוץ על כפתור הבדיקה'], correct: 2, explanation: 'בדיקה שוטפת של כפתור הטסט בממסר הפחת מבטיחה שהוא אכן יקפוץ וינתק זרם במקרה של דלף/התחשמלות.', ref: 'תקנות החשמל – מתקנים זמניים', diagram: 'electrical' },
+      { id: 'q25', category: 'חשמל באתר בנייה', question: 'מי רשאי לבצע תיקונים, חיבורים או פתיחת לוח חשמל תקול באתר בנייה?', options: ['מנהל העבודה', 'כל פועל שמבין בחשמל', 'חשמלאי מוסמך בעל רישיון בתוקף בלבד', 'קבלן המשנה'], correct: 2, explanation: 'כל עבודה או תיקון במתקני חשמל מותרים אך ורק לחשמלאי בעל רישיון מתאים.', ref: 'חוק החשמל', diagram: 'electrical' },
+      { id: 'q26', category: 'חשמל באתר בנייה', question: 'מהו היתרון של העברת כבלי חשמל זמניים באתר בגובה (תלויים על מבודדים) ולא על הקרקע?', options: ['חוסך חשמל', 'מונע פגיעה מכנית מדריסה של כלים ורכבים ומונע חשיפה למים ושלוליות', 'משפר את קליטת הסלולרי', 'אין הבדל בטיחותי'], correct: 1, explanation: 'כבלים המונחים על הקרקע נפגעים מציוד כבד ומים ויוצרים סכנת התחשמלות חמורה.', ref: 'תקנות החשמל – מתקנים זמניים', diagram: 'electrical' },
+      { id: 'q27', category: 'חשמל באתר בנייה', question: 'מהי הסכנה המרכזית בעת הפעלת משאבת בטון או עגורן נייד בקרבת קו מתח עליון חשוף?', options: ['רעש מנוע', 'התחשמלות והעברת קשת חשמלית דרך הזרוע המתכתית גם ללא מגע ישיר', 'בלאי צמיגים', 'עיכוב ביציקה'], correct: 1, explanation: 'קווי מתח גבוה יוצרים סכנת פריצת קשת חשמלית; חובה לשמור מרחקי בטיחות ולתאם עם חברת החשמל.', ref: 'תקנות הבטיחות בעבודה – חשמל וקווי מתח', diagram: 'crane' },
+      { id: 'q28', category: 'אחריות ופנקס כללי', question: 'מהו תפקידו של "עוזר בטיחות" באתר בנייה?', options: ['להחליף את מנהל העבודה באחריותו החוקית', 'לסייע למנהל העבודה באיתור ליקויי בטיחות ומעקב אחר תיקונם', 'לחתום על תוכניות שלד', 'לנהל חשבונות קבלנים'], correct: 1, explanation: 'עוזר בטיחות מסייע למנהל העבודה ואינו מחליף את אחריותו הסטטוטורית של מנהל העבודה.', ref: 'חוק ארגון הפיקוח על העבודה (עוזר בטיחות)' },
+      { id: 'q29', category: 'פיגומים וסולמות', question: 'מי רשאי להקים, לשנות או לפרק פיגום זקפים גבוה באתר בנייה?', options: ['כל פועל של קבלן הטיח', 'בונה פיגומים מוסמך בעל תעודה מתאימה', 'מפעיל העגורן', 'אדריכל הפרויקט'], correct: 1, explanation: 'הקמה, שינוי ופירוק של פיגומים מורכבים מותרים אך ורק על ידי בונה פיגומים מוסמך.', ref: 'תקנות עבודות בנייה, תקנה 18', diagram: 'scaffold' },
+      { id: 'q30', category: 'טפסות ויציקות', question: 'מהי החובה בעת עבודה בסמוך למוטות ברזל זיון אנכיים בולטים (קוצים)?', options: ['להשאיר אותם חשופים לסימון', 'לכסות את קצותיהם בכובעי מגן תקניים (פטריות) או לכופף בצורה בטוחה', 'לעטוף בניילון דק', 'אין חובה כזו'], correct: 1, explanation: 'קוצי ברזל חשופים עלולים לגרום לפציעת שיפוד קטלנית בנפילה וחייבים מיגון בולט ותקני.', ref: 'כללי בטיחות באתר בנייה' }
     ];
 
-    /*************************************************************************
-     * STATE & PERSISTENCE
-     *************************************************************************/
-    const STORAGE_KEY = 'bedek_academy_v2';
-    let MCQ_BANK = generateMcqBank();
-    let SIM_BANK = generate70Simulations();
+    // 50 FULL REALISTIC COMMITTEE SCENARIOS (covering Cranes, Electricity, Scaffolds, Height, Excavations, Formwork, Subcontractors, Accidents, Inspectors)
+    const SCENARIOS = [
+      { id: 's1', cat: 'גידור ועבודה בגובה', title: 'ריצוף מרפסת בקומה 4 ללא מעקה בטיחות', situation: 'בסיור בוקר בקומה 4 זיהית שני עובדים של קבלן משנה מרצפים מרפסת פתוחה ללא מעקה וללא רתמות.', ref: 'תקנות עבודות בנייה, תקנה 9' },
+      { id: 's2', cat: 'פיגומים וסולמות', title: 'עלייה לפיגום זקפים מיד לאחר סערה ורוחות', situation: 'בלילה ירד גשם חזק והיו רוחות סוערות. בבוקר הפועלים עומדים לעלות ישר לפיגום להמשך טיח.', ref: 'תקנות עבודות בנייה, תקנה 63' },
+      { id: 's3', cat: 'חפירות וביסוס', title: 'תעלת ביוב בעומק 1.8 מ׳ ללא דיפון ועם עפר בשפה', situation: 'שני פועלים עובדים בתוך תעלה בעומק 1.8 מטר ללא דיפון, וערימת עפר מונחת צמוד לשפת התעלה.', ref: 'תקנות עבודות בנייה, תקנה 127-129' },
+      { id: 's4', cat: 'עגורנים והרמה', title: 'פריקת משטחים עם עגורן נייד סמוך לקו מתח גבוה', situation: 'מפעיל עגורן נייד מתחיל לפרוס זרוע בסמוך לקו מתח גבוה חשוף של חברת חשמל.', ref: 'תקנות הבטיחות בעבודה (עגורנים)' },
+      { id: 's5', cat: 'חשמל באתר בנייה', title: 'לוח חשמל פתוח וכבל פגוע בשלולית מים', situation: 'לוח חשמל זמני נמצא ללא דלת נעולה, ולידו כבל מאריך קרוע מונח בתוך שלולית מים.', ref: 'תקנות החשמל – מתקנים זמניים' },
+      { id: 's6', cat: 'אחריות ופנקס כללי', title: 'תאונת עבודה עם פציעה קשה מנפילה מפיגום', situation: 'עובד נפל מפיגום ונפצע קשה בראשו. הפועלים ממהרים להזיז את הציוד במקום.', ref: 'פקודת התאונות ומחלות משלח יד' },
+      { id: 's7', cat: 'עגורנים והרמה', title: 'פועל עובר מתחת למטען תלוי של עגורן צריח', situation: 'עגורן צריח מניף משטח בלוקים כבד ופועל חוצה בריצה בדיוק מתחת למטען.', ref: 'תקנות עבודות בנייה – הרמת מטענים' },
+      { id: 's8', cat: 'פיגומים וסולמות', title: 'עבודה על פיגום עם רוחב משטח 40 ס״מ בלבד', situation: 'קבלן צבע משתמש בלוח עץ בודד ברוחב 40 ס״מ על גבי פיגום בגובה 6 מטר.', ref: 'תקנות עבודות בנייה, תקנה 28' },
+      { id: 's9', cat: 'גידור ועבודה בגובה', title: 'פתח פיר מעלית פתוח ללא גידור או כיסוי', situation: 'בקומה 3 פיר המעלית פתוח לרווחה ולידו רק סרט סימון אדום-לבן מתנופף.', ref: 'תקנות עבודות בנייה, תקנה 11' },
+      { id: 's10', cat: 'טפסות ויציקות', title: 'קבלן שלד מבקש לפרק טפסות תקרה אחרי 3 ימים', situation: 'קבלן השלד לוחץ לפרק טפסות כדי להעביר עצים לקומה הבאה ללא אישור מתכנן שלד.', ref: 'תקנות עבודות בנייה, תקנה 113' },
+      { id: 's11', cat: 'עגורנים והרמה', title: 'רצועת הרמה קרועה בחלקה על וו העגורן', situation: 'האתת קושר משטח ברזל עם רצועת טקסטיל שחוקה ובעלת קרע נראה לעין.', ref: 'תקנות הבטיחות בעבודה – אביזרי הרמה' },
+      { id: 's12', cat: 'עגורנים והרמה', title: 'ניסיון הרמת עובדים בתוך דלי בטון', situation: 'שני פועלים נכנסים לדלי בטון כדי שעגורן הצריח יעלה אותם לגג המבנה.', ref: 'תקנות עבודות בנייה – הרמת אנשים' },
+      { id: 's13', cat: 'חשמל באתר בנייה', title: 'ממסר פחת בלוח ראשי אינו מגיב ללחיצת TEST', situation: 'בבדיקת בוקר לחצת על כפתור הטסט בממסר הפחת והוא לא ניתק את הזרם.', ref: 'תקנות החשמל – מתקנים זמניים' },
+      { id: 's14', cat: 'פיגומים וסולמות', title: 'סולם נסמך ללא בליטה מעל המפלס העליון', situation: 'פועלים מטפסים לקומה 2 על סולם אלומיניום שמגיע בדיוק עד קו הרצפה ואינו בולט כלל.', ref: 'תקנות עבודות בנייה, תקנה 74' },
+      { id: 's15', cat: 'פיגומים וסולמות', title: 'הגבהה מאולתרת על גבי פיגום עם חביות', situation: 'טייח מניח ארגזי פלסטיק ודליים על משטח הפיגום כדי להגיע לתקרה.', ref: 'תקנות עבודות בנייה – פיגומים' },
+      { id: 's16', cat: 'חפירות וביסוס', title: 'מים מצטברים בתוך חפירת יסודות עמוקה', situation: 'לאחר גשם, תחתית החפירה מלאה במים והדפנות נראות רכות ומתפוררות.', ref: 'תקנות עבודות בנייה, תקנה 130' },
+      { id: 's17', cat: 'אחריות ופנקס כללי', title: 'מבקר עבודה מבקש לראות פנקס כללי ולא נמצא', situation: 'מפקח מינהל הבטיחות נכנס לאתר ומבקש לעיין בפנקס הכללי והוא נעול במשרד בתל אביב.', ref: 'פקודת הבטיחות בעבודה' },
+      { id: 's18', cat: 'גידור ועבודה בגובה', title: 'עובד על גג אסבסט/פח שביר ללא לוחות זחילה', situation: 'פועל הולך ישירות על גג פח דק וגלי כדי להתקין לוח סולארי ללא רתמה.', ref: 'תקנות עבודות בנייה (גגות שבירים)' },
+      { id: 's19', cat: 'עגורנים והרמה', title: 'פועל ללא תעודת אתת מאותת לעגורנאי', situation: 'נהג משאית האספקה מסמן בידיים לעגורנאי היכן להוריד את המשטח בשדה ראייה מוגבל.', ref: 'תקנות הבטיחות בעבודה (עגורנים)' },
+      { id: 's20', cat: 'טפסות ויציקות', title: 'עובדים מסתובבים מתחת לתקרה בזמן יציקה', situation: 'משאבת בטון יוצקת תקרה בקומה 2 וקבלן האינסטלציה עובד בדיוק מתחת לטפסות.', ref: 'תקנות עבודות בנייה – עבודות בטון' },
+      { id: 's21', cat: 'חפירות וביסוס', title: 'תחילת קידוח כלונסאות ללא איתור תשתיות', situation: 'מכונת הקידוח עומדת להתחיל לקדוח ברחוב עירוני לפני קבלת מיפוי קווי חשמל וגז.', ref: 'תקנות עבודות בנייה, תקנה 126' },
+      { id: 's22', cat: 'חשמל באתר בנייה', title: 'כבל חשמל תלת-פאזי עובר על הקרקע בכניסה למשאיות', situation: 'משאיות עפר עולות ונוסעות על כבל הזנה ראשי של האתר שמונח על האדמה.', ref: 'תקנות החשמל – מתקנים זמניים' },
+      { id: 's23', cat: 'פיגומים וסולמות', title: 'המרחק בין הפיגום לקיר המבנה עולה על 50 ס״מ', situation: 'בפיגום זקפים חיצוני יש מרווח פתוח של 50 ס״מ לקיר ללא מעקה בטיחות פנימי.', ref: 'תקנות עבודות בנייה – פיגומים' },
+      { id: 's24', cat: 'עגורנים והרמה', title: 'חפיפת זרועות של שני עגורני צריח ללא תיאום', situation: 'שני עגורנים פועלים באותו אתר ושטחי הסיבוב שלהם חופפים ללא מערכת מניעת התנגשות.', ref: 'תקנות הבטיחות בעבודה (עגורנים)' },
+      { id: 's25', cat: 'אחריות ופנקס כללי', title: 'היעדרות פתאומית של מנהל העבודה מהאתר', situation: 'מנהל העבודה חלה ולא הגיע בבוקר, אך הקבלן מבקש להמשיך ביציקת עמודים כרגיל.', ref: 'תקנות עבודות בנייה, תקנה 5' },
+      { id: 's26', cat: 'טפסות ויציקות', title: 'מוטות ברזל אנכיים חשופים ללא כובעי מגן', situation: 'עשרות קוצי ברזל בולטים מרצפת מרתף במקום שבו עוברים פועלים וברזלנים.', ref: 'כללי בטיחות באתר בנייה' },
+      { id: 's27', cat: 'גידור ועבודה בגובה', title: 'פג תוקף הדרכת עבודה בגובה לעובדים', situation: 'בבדיקת תיק האתר התברר שלשלושה פועלי אלומיניום פג תוקף ההדרכה לפני חודשיים.', ref: 'תקנות עבודה בגובה' },
+      { id: 's28', cat: 'עגורנים והרמה', title: 'רוחות חזקות מעל המותר בעגורן צריח', situation: 'מד הרוח מראה מהירות שחורגת מהמותר בהוראות היצרן והעגורן עדיין מניף פלטות.', ref: 'תקנות הבטיחות בעבודה (עגורנים)' },
+      { id: 's29', cat: 'חפירות וביסוס', title: 'בור כלונס פתוח בקוטר 80 ס״מ ללא כיסוי', situation: 'הקידוח הסתיים בצהריים והבור עמוק 12 מטר נותר פתוח לגמרי ללא גידור או פלטת כיסוי.', ref: 'תקנות עבודות בנייה – חפירות וקידוחים' },
+      { id: 's30', cat: 'חשמל באתר בנייה', title: 'פועל מנסה לתקן תקע פגוע עם סכין יפנית', situation: 'עובד ניקיון מחבר גידים חשופים של פטישון ללא רישיון חשמלאי ובסביבה לחה.', ref: 'חוק החשמל' },
+      { id: 's31', cat: 'פיגומים וסולמות', title: 'פועלים רגילים מתחילים לפרק פיגום זקפים', situation: 'עובדי טיח לא מוסמכים מפרקים את הקשירות של פיגום בגובה 10 מטר לקראת סיום העבודה.', ref: 'תקנות עבודות בנייה, תקנה 18' },
+      { id: 's32', cat: 'טפסות ויציקות', title: 'מייצב של משאבת בטון עומד על אדמה רכה', situation: 'משאבת בטון פורסת זרוע כשאחד המייצבים שוקע בחול ללא לוחות חלוקת עומס.', ref: 'בטיחות במשאבות בטון' },
+      { id: 's33', cat: 'אחריות ופנקס כללי', title: 'קבלן משנה חדש נכנס לעבודה ללא תדרוך בטיחות', situation: 'צוות גבס נכנס לאתר בבוקר והתחיל לעבוד מבלי שעבר הדרכת כניסה לאתר ותיעוד.', ref: 'תקנות מסירת מידע והדרכת עובדים' },
+      { id: 's34', cat: 'גידור ועבודה בגובה', title: 'עבודה מתוך במת הרמה ללא רתמת בטיחות', situation: 'חשמלאי מתקין תאורה מתוך במת מספריים בגובה 5 מטר כשהוא אינו מעוגן עם רתמה.', ref: 'תקנות עבודה בגובה – במות הרמה' },
+      { id: 's35', cat: 'חפירות וביסוס', title: 'עבודה בתוך חלל מוקף (בור שאיבה) ללא אוורור', situation: 'פועל יורד לבור ביוב עמוק וישן לצורך איטום ללא מדידת חמצן או משגיח בחוץ.', ref: 'תקנות עבודות בנייה – חלל מוקף' },
+      { id: 's36', cat: 'עגורנים והרמה', title: 'תסקיר בדיקה חצי-שנתי לעגורן פג לפני שבוע', situation: 'בעת ביקורת התברר שתוקף בדיקת הבודק המוסמך לעגורן הצריח פג לפני 7 ימים.', ref: 'פקודת הבטיחות בעבודה – מכונות הרמה' },
+      { id: 's37', cat: 'פיגומים וסולמות', title: 'סולם עץ מאולתר עם שלבים ממוסמרים עקומים', situation: 'באתר נעשה שימוש בסולם שנבנה מקרשים ישנים עם שלבים לא אחידים.', ref: 'תקנות עבודות בנייה – סולמות' },
+      { id: 's38', cat: 'חשמל באתר בנייה', title: 'ריתוך ללא מטף כיבוי והרחקת חומרים דליקים', situation: 'מסגר מבצע עבודות ריתוך וחיתוך דיסק צמוד למיכלי צבע וקרטונים ללא מטף.', ref: 'כללי בטיחות אש באתרי בנייה' },
+      { id: 's39', cat: 'טפסות ויציקות', title: 'עמודי אקרו (תומכות) עומדים על בלוקים שבורים', situation: 'מתחת לתקרה עומדות תומכות טפסות שנשענות על בלוקים סדוקים במקום לוחות עץ יציבים.', ref: 'תקנות עבודות בנייה, תקנה 107' },
+      { id: 's40', cat: 'גידור ועבודה בגובה', title: 'מעקה בטיחות ללא לוח רגל מעל מדרכת ציבור', situation: 'במרפסת קדמית מעל המדרכה הותקן אזן יד ותיכון בלבד ללא לוח רגל 15 ס״מ.', ref: 'תקנות עבודות בנייה, תקנה 9' },
+      { id: 's41', cat: 'אחריות ופנקס כללי', title: 'עובדים באתר ללא קסדות ונעלי בטיחות', situation: 'קבוצת פועלי פיתוח עובדת בשטח ללא קסדות מגן ובנעלי ספורט.', ref: 'תקנות ציוד מגן אישי' },
+      { id: 's42', cat: 'חפירות וביסוס', title: 'אין סולם יציאה בתעלה באורך 30 מטר', situation: 'פועלים עובדים בקצה תעלה עמוקה ואין להם סולם זמין ומקובע לעלייה מהירה.', ref: 'תקנות עבודות בנייה, תקנה 131' },
+      { id: 's43', cat: 'עגורנים והרמה', title: 'משאית נוסעת לאחור באתר ללא מכוון וצופר', situation: 'משאית עפר מבצעת רוורס באזור בו עובדים פועלים ללא צופר תקין וללא אתת.', ref: 'כללי בטיחות בתנועה באתר' },
+      { id: 's44', cat: 'פיגומים וסולמות', title: 'פיגום זקפים מעל מדרכה ללא גגון מגן ורשת', situation: 'פיגום מוקם בחזית רחוב סואן ואין גגון מגן למניעת נפילת טיח וכלים על הולכי רגל.', ref: 'תקנות עבודות בנייה – פיגומים' },
+      { id: 's45', cat: 'חשמל באתר בנייה', title: 'אין חיבור הארקה ראשי בגנרטור זמני באתר', situation: 'באתר חדש ללא חיבור חשמל קבוע מופעל גנרטור נייד ללא אלקטרודת הארקה תקנית.', ref: 'תקנות החשמל – גנרטורים' },
+      { id: 's46', cat: 'טפסות ויציקות', title: 'עובדי יציקה ללא כפפות, משקפיים ומגפיים', situation: 'פועלים משטחים בטון טרי עם ידיים חשופות ומגפיים קרועים תוך חשיפה לכוויות כימיות.', ref: 'תקנות ציוד מגן אישי' },
+      { id: 's47', cat: 'גידור ועבודה בגובה', title: 'פיגום תלוי ללא קו חיים עצמאי לעובדים', situation: 'שני עובדי חזיתות על פיגום תלוי ממוכן קשורים למעקה הפיגום במקום לקו חיים נפרד מהגג.', ref: 'תקנות עבודות בנייה – פיגום תלוי' },
+      { id: 's48', cat: 'עגורנים והרמה', title: 'וו הרמה בעגורן ללא לשונית אבטחה', situation: 'לשונית הקפיץ של וו ההרמה נשברה והאתת ממשיך להניף שקי טיט כבדים.', ref: 'תקנות הבטיחות בעבודה – אביזרי הרמה' },
+      { id: 's49', cat: 'אחריות ופנקס כללי', title: 'מפקח עבודה מוציא צו בטיחות / צו הפסקת עבודה', situation: 'מפקח מינהל הבטיחות מגיע ומזהה סכנת נפילה מיידית ומוציא צו הפסקה לחלק מהמבנה.', ref: 'חוק ארגון הפיקוח על העבודה' },
+      { id: 's50', cat: 'אחריות ופנקס כללי', title: 'היעדר שילוט כניסה ופרטי חירום בכניסה לאתר', situation: 'בכניסה לאתר הבנייה אין שלט המפרט את שם מבצע הבנייה, מנהל העבודה וטלפוני חירום.', ref: 'תקנות עבודות בנייה' }
+    ].map(s => ({
+      ...s,
+      steps: [
+        `עצירת עבודה מיידית — הפסקת הפעילות המסוכנת (${s.cat}) באופן מוחלט.`,
+        'הוצאת והרחקת העובדים מאזור הסכנה למקום מוגן ובטוח.',
+        'תיקון יסודי של הליקוי / גידור / הזמנת בודק או בעל מקצוע מוסמך (לפי הצורך).',
+        'הדרכה ושיחת בטיחות מחייבת לעובדים ותיעוד מלא בפנקס הכללי של האתר.'
+      ]
+    }));
 
+    const SEED_FLASHCARDS = [
+      { id: 'f1', category: 'גידור ועבודה בגובה', q: 'מאיזה גובה נחשבת עבודה ל"עבודה בגובה"?', a: '2.0 מטר ומעלה', note: 'מחייב הדרכה בתוקף לשנתיים וציוד מגן.' },
+      { id: 'f2', category: 'גידור ועבודה בגובה', q: 'מהו גובה אזן יד (עליון) במעקה בטיחות?', a: '0.90–1.15 מ׳', note: 'מעקה חסון ועמיד בעומס.' },
+      { id: 'f3', category: 'גידור ועבודה בגובה', q: 'מהו גובה אזן תיכון במעקה בטיחות?', a: '0.45–0.60 מ׳', note: 'בין אזן היד ללוח הרגל.' },
+      { id: 'f4', category: 'גידור ועבודה בגובה', q: 'מהו גובה לוח רגל מינימלי?', a: '15 ס״מ לפחות', note: 'מונע נפילת כלים וחומרים.' },
+      { id: 'f5', category: 'פיגומים וסולמות', q: 'מהו הרוחב המינימלי של משטח עבודה בפיגום?', a: '60 ס״מ', note: 'רציף וללא מרווחים מסוכנים.' },
+      { id: 'f6', category: 'פיגומים וסולמות', q: 'מרחק מרבי בין פיגום לקיר (ללא מעקה פנימי)?', a: 'עד 30 ס״מ', note: 'מעל 30 ס״מ חובת מעקה גם בצד הקיר.' },
+      { id: 'f7', category: 'פיגומים וסולמות', q: 'בליטת סולם נסמך מעל משטח נחיתה?', a: '1.0 מטר לפחות', note: 'לאחיזה בטוחה בעלייה ובירידה.' },
+      { id: 'f8', category: 'פיגומים וסולמות', q: 'יחס הצבת סולם נסמך?', a: '1:4 (כ-75°)', note: '1 מ׳ מרחק מהקיר לכל 4 מ׳ גובה.' },
+      { id: 'f9', category: 'חפירות וביסוס', q: 'מאיזה עומק חפירה חובת דיפון או שיפוע?', a: '1.25 מטר ומעלה', note: 'למניעת התמוטטות דופן.' },
+      { id: 'f10', category: 'עגורנים והרמה', q: 'כל כמה זמן תסקיר בודק מוסמך לעגורן?', a: 'פעם ב-6 חודשים', note: 'וכן לאביזרי הרמה.' },
+      { id: 'f11', category: 'חשמל באתר בנייה', q: 'מה חובה בלוח חשמל זמני באתר?', a: 'ממסר פחת (30mA), הארקה ודלת נעולה', note: 'בדיקת כפתור TEST באופן שוטף.' },
+      { id: 'f12', category: 'אחריות ופנקס כללי', q: 'כמה זמן שומרים את הפנקס הכללי?', a: '3 שנים', note: 'לאחר גמר עבודות הבנייה.' }
+    ];
+
+    const CHEAT_SHEET = [
+      { title: 'עבודה בגובה', value: '2.0 מטר+', detail: 'מ-2 מ׳ ומעלה מעל פני השטח. הדרכה בתוקף לשנתיים.', cat: 'גידור וגובה' },
+      { title: 'מעקה – אזן יד', value: '0.90–1.15 מ׳', detail: 'המוט העליון במעקה הבטיחות.', cat: 'גידור וגובה' },
+      { title: 'מעקה – אזן תיכון', value: '0.45–0.60 מ׳', detail: 'המוט האמצעי במעקה.', cat: 'גידור וגובה' },
+      { title: 'מעקה – לוח רגל', value: '15 ס״מ+', detail: 'מונע נפילת חפצים וכלים.', cat: 'גידור וגובה' },
+      { title: 'רוחב משטח פיגום', value: '60 ס״מ+', detail: 'ללא רווחים מסוכנים בין לוחות.', cat: 'פיגומים וסולמות' },
+      { title: 'מרחק פיגום מהקיר', value: 'עד 30 ס״מ', detail: 'מעל זה חובת מעקה פנימי.', cat: 'פיגומים וסולמות' },
+      { title: 'בדיקת פיגום שוטפת', value: 'כל 7 ימים', detail: 'וגם לפני שימוש ראשון ואחרי סערה/רוח חזקה.', cat: 'פיגומים וסולמות' },
+      { title: 'בליטת סולם נסמך', value: '1.0 מטר+', detail: 'מעל מפלס הנחיתה העליון.', cat: 'פיגומים וסולמות' },
+      { title: 'זווית סולם נסמך', value: '1:4 (~75°)', detail: '1 מ׳ מרחק אופקי על כל 4 מ׳ גובה.', cat: 'פיגומים וסולמות' },
+      { title: 'עומק חפירה לדיפון', value: '1.25 מטר+', detail: 'דיפון תקני או שיפוע בטוח.', cat: 'חפירות וביסוס' },
+      { title: 'תסקיר לעגורן / אביזרים', value: 'כל 6 חודשים', detail: 'בדיקה בתוקף של בודק מוסמך.', cat: 'עגורנים והרמה' },
+      { title: 'ממסר פחת בלוח חשמל', value: '30mA + הארקה', detail: 'בדיקה שוטפת בכפתור TEST ונעילת לוח.', cat: 'חשמל באתר בנייה' },
+      { title: 'שמירת הפנקס הכללי', value: '3 שנים', detail: 'תיעוד בדיקות, הדרכות ותאונות.', cat: 'אחריות ונהלים' }
+    ];
+
+    // LocalStorage Keys
+    const QUESTIONS_KEY = 'foreman_v3_questions_local';
+    const PROGRESS_KEY = 'foreman_v3_progress_local';
+
+    let QUESTIONS = [];
     let state = {
-      totalAttempted: 0,
-      totalCorrect: 0,
-      exams: [] // { name, date, score, correct, wrong, timeUsed }
+      answered: {},
+      wrongIds: [],
+      simRatings: {},
+      flashcardRatings: {},
+      totalAttempts: 0,
+      correctAttempts: 0
     };
 
+    let currentTab = 'home';
+    let quizCategory = 'הכל';
+    let wrongOnlyMode = false;
+    let quizList = [];
+    let quizIndex = 0;
+    let currentAnswerSelected = null;
+
+    let fcCategory = 'הכל';
+    let fcList = [];
+    let fcIndex = 0;
+    let fcFlipped = false;
+
+    let isAdminLoggedIn = false;
+    const ADMIN_PASS = '1234';
+
+    // Direct Targeted Nevo Search URL
+   
+
+   function getNevoUrl(refText, directUrl) {
+  if (directUrl && directUrl.startsWith("http")) return directUrl;
+  const cleanRef = (refText || 'תקנות הבטיחות בעבודה עבודות בנייה').trim();
+  return "https://www.google.com/search?q=site:nevo.co.il+" + encodeURIComponent("חוק תקנות בטיחות בעבודה " + cleanRef);
+}
+
+function openNevoSource(refText, directUrl) {
+  const url = getNevoUrl(refText, directUrl);
+  const win = window.open(url, "_blank", "noopener,noreferrer");
+  if (!win) alert("פתח קישור לנבו: " + url);
+}
+   
+
+    // Load / Save Data
+    function loadQuestions() {
+      try {
+        const raw = localStorage.getItem(QUESTIONS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) { QUESTIONS = parsed; return; }
+        }
+      } catch (e) {}
+      QUESTIONS = [...SEED_QUESTIONS];
+      saveQuestions();
+    }
+    function saveQuestions() {
+      try { localStorage.setItem(QUESTIONS_KEY, JSON.stringify(QUESTIONS)); } catch (e) {}
+    }
     function loadState() {
       try {
-        const s = localStorage.getItem(STORAGE_KEY);
-        if (s) state = { ...state, ...JSON.parse(s) };
+        const raw = localStorage.getItem(PROGRESS_KEY);
+        if (raw) state = { ...state, ...JSON.parse(raw) };
       } catch (e) {}
     }
-
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(state)); } catch (e) {}
     }
 
-    function showToast(msg, color = 'bg-emerald-600') {
-      const c = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      el.className = `${color} text-white px-4 py-3 rounded-2xl shadow-xl text-sm font-bold animate-fadeIn pointer-events-auto`;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
       el.textContent = msg;
-      c.appendChild(el);
-      setTimeout(() => el.remove(), 3000);
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    function toggleDarkMode() {
-      document.documentElement.classList.toggle('dark');
-      localStorage.setItem('bedek_theme_v2', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    // Mobile Sidebar Drawer
+    function openMobileSidebar() {
+      document.getElementById('rightSidebar').classList.remove('translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.remove('hidden');
+    }
+    function closeMobileSidebar() {
+      document.getElementById('rightSidebar').classList.add('translate-x-full');
+      document.getElementById('sidebarBackdrop').classList.add('hidden');
     }
 
-    function toggleSidebar(force) {
-      const sb = document.getElementById('sidebar');
-      const bd = document.getElementById('sidebar-backdrop');
-      const open = typeof force === 'boolean' ? force : sb.classList.contains('translate-x-full');
-      if (open) {
-        sb.classList.remove('translate-x-full');
-        bd.classList.remove('hidden');
-      } else {
-        sb.classList.add('translate-x-full');
-        bd.classList.add('hidden');
-      }
-    }
+    // Tab Navigation
+    const TAB_TITLES = {
+      home: 'דף ראשי',
+      quiz: 'תרגול אמריקאי',
+      scenarios: '50 סימולציות וועדה',
+      diagrams: 'איורי בטיחות',
+      flashcards: 'כרטיסיות שינון',
+      cheatsheet: 'שליף מידות',
+      admin: 'ניהול שאלות מקומי'
+    };
 
-    function switchTab(tab) {
-      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tab}`).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('nav-item-active', b.dataset.tab === tab));
-      toggleSidebar(false);
-      if (tab === 'home') renderHome();
-      if (tab === 'mcq') renderMcq();
-      if (tab === 'sim') renderSimulations();
-      if (tab === 'tf') renderTf();
+    function switchTab(tabId) {
+      if (tabId === 'admin' && !isAdminLoggedIn) { openAdminAuthModal(); return; }
+      currentTab = tabId;
+      closeMobileSidebar();
+
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      document.getElementById('mobileHeaderTitle').textContent = TAB_TITLES[tabId] || 'ועדת מנהלי עבודה';
+
+      document.querySelectorAll('.sidebar-btn').forEach(btn => {
+        if (btn.dataset.tab === tabId) {
+          btn.className = 'sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-black transition bg-amber-500 text-slate-950 shadow-md';
+        } else {
+          btn.className = 'sidebar-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+
+      if (tabId === 'home') updateDashboard();
+      if (tabId === 'quiz') filterQuiz(false);
+      if (tabId === 'scenarios') renderScenarios();
+      if (tabId === 'diagrams') renderDiagrams();
+      if (tabId === 'flashcards') filterFlashcards(false);
+      if (tabId === 'cheatsheet') renderCheatSheet();
+      if (tabId === 'admin') renderAdminList();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    function resetAllData() {
-      if (!confirm('האם לאפס את כל נתוני הלמידה והמבחנים?')) return;
-      state = { totalAttempted: 0, totalCorrect: 0, exams: [] };
-      saveState();
-      renderHome();
-      showToast('כל הנתונים אופסו', 'bg-slate-700');
+    // Dashboard & Stats
+    function updateDashboard() {
+      const totalQ = QUESTIONS.length || 1;
+      const answeredCount = Object.keys(state.answered).filter(id => QUESTIONS.some(q => q.id === id)).length;
+      const pct = Math.round((answeredCount / totalQ) * 100);
+      const accuracy = state.totalAttempts > 0 ? Math.round((state.correctAttempts / state.totalAttempts) * 100) : 0;
+      const simKnown = Object.values(state.simRatings).filter(v => v === 'known').length;
+      const simPct = Math.round((simKnown / SCENARIOS.length) * 100);
+
+      document.getElementById('statProgress').textContent = pct + '%';
+      document.getElementById('statAnsweredRatio').textContent = `${answeredCount}/${QUESTIONS.length}`;
+      document.getElementById('statProgressBar').style.width = pct + '%';
+      document.getElementById('statAccuracy').textContent = accuracy + '%';
+      document.getElementById('statCorrectTotal').textContent = `${state.correctAttempts} נכונות מתוך ${state.totalAttempts} מענים`;
+      document.getElementById('statWrong').textContent = state.wrongIds.length;
+      document.getElementById('statSimKnown').textContent = simKnown;
+      document.getElementById('statSimBar').style.width = simPct + '%';
+
+      document.getElementById('sidebarAccuracy').textContent = accuracy + '%';
+      document.getElementById('sidebarWrongCount').textContent = state.wrongIds.length;
+      document.getElementById('sidebarSimCount').textContent = `${simKnown}/${SCENARIOS.length}`;
+      document.getElementById('navQuizBadge').textContent = QUESTIONS.length;
+      document.getElementById('quizWrongBadge').textContent = state.wrongIds.length;
     }
 
-    /*************************************************************************
-     * HOME DASHBOARD
-     *************************************************************************/
-    function renderHome() {
-      document.getElementById('nav-badge-mcq').textContent = `${MCQ_BANK.length}`;
-      const avg = state.totalAttempted ? Math.round((state.totalCorrect / state.totalAttempted) * 100) : 0;
-      document.getElementById('kpi-total').textContent = state.totalAttempted;
-      document.getElementById('kpi-avg').textContent = `${avg}%`;
-      document.getElementById('kpi-exams').textContent = state.exams.length;
+    function populateSelects() {
+      const qSel = document.getElementById('quizCategorySelect');
+      qSel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
 
-      document.getElementById('sidebar-readiness').textContent = `${avg}%`;
-      document.getElementById('sidebar-readiness-bar').style.width = `${avg}%`;
+      const simSel = document.getElementById('simCategorySelect');
+      simSel.innerHTML = CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
 
-      const tbody = document.getElementById('recent-exams-tbody');
-      if (!state.exams.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400 font-medium">עדיין לא בוצעו מבחני הסמכה. התחל עכשיו!</td></tr>';
-        return;
-      }
-      tbody.innerHTML = state.exams.slice(0, 8).map(ex => `
-        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-          <td class="py-3 px-3 font-extrabold">${ex.name}</td>
-          <td class="py-3 px-3 text-xs text-slate-500">${ex.date}</td>
-          <td class="py-3 px-3 font-black ${ex.score >= 60 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${ex.score}%</td>
-          <td class="py-3 px-3 text-xs font-bold">${ex.correct} ✓ / ${ex.wrong} ✕</td>
-          <td class="py-3 px-3">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${ex.score >= 60 ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300' : 'bg-rose-100 text-rose-700 dark:bg-rose-900/60 dark:text-rose-300'}">
-              ${ex.score >= 60 ? 'עבר' : 'נכשל'}
-            </span>
-          </td>
-        </tr>
-      `).join('');
+      const qFormCat = document.getElementById('qFormCategory');
+      qFormCat.innerHTML = CATEGORIES.filter(c => c !== 'הכל').map(c => `<option value="${c}">${c}</option>`).join('');
+
+      const fcSel = document.getElementById('flashcardCategorySelect');
+      const fcCats = ['הכל', ...new Set(SEED_FLASHCARDS.map(f => f.category))];
+      fcSel.innerHTML = fcCats.map(c => `<option value="${c}">${c}</option>`).join('');
     }
 
-    /*************************************************************************
-     * MCQ PRACTICE
-     *************************************************************************/
-    let mcqState = { topic: 'all', idx: 0, answered: null };
-
-    function renderMcqFilters() {
-      const box = document.getElementById('mcq-topic-filters');
-      const items = [['all', 'הכל', '🌟'], ...Object.entries(MCQ_TOPICS).map(([k, v]) => [k, v.name, v.icon])];
-      box.innerHTML = items.map(([id, name, icon]) => `
-        <button onclick="setMcqTopic('${id}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold transition ${mcqState.topic === id ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
-          ${icon} ${name}
+    function renderHomeChips() {
+      document.getElementById('homeCategoryChips').innerHTML = CATEGORIES.map(cat => `
+        <button onclick="jumpToCategory('${cat}')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-amber-500 hover:text-slate-950 text-slate-700 border border-slate-200 transition">
+          ${cat}
         </button>
       `).join('');
     }
 
-    function setMcqTopic(t) {
-      mcqState = { topic: t, idx: 0, answered: null };
-      renderMcq();
+    function jumpToCategory(cat) {
+      quizCategory = cat;
+      wrongOnlyMode = false;
+      document.getElementById('quizCategorySelect').value = cat;
+      switchTab('quiz');
     }
 
-    function getFilteredMcq() {
-      return mcqState.topic === 'all' ? MCQ_BANK : MCQ_BANK.filter(q => q.topic === mcqState.topic);
+    function startWrongQuestionsQuiz() {
+      if (state.wrongIds.length === 0) { showToast('אין כרגע שאלות לחזרה! כל הכבוד 🎉'); return; }
+      wrongOnlyMode = true;
+      switchTab('quiz');
     }
 
-    function renderMcq() {
-      renderMcqFilters();
-      const list = getFilteredMcq();
-      if (mcqState.idx >= list.length) mcqState.idx = 0;
-      const q = list[mcqState.idx];
-      const meta = MCQ_TOPICS[q.topic] || MCQ_TOPICS.law;
-      document.getElementById('mcq-counter-pill').textContent = `שאלה ${mcqState.idx + 1} מתוך ${list.length}`;
-
-      document.getElementById('mcq-card-container').innerHTML = `
-        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
-          <div class="flex items-center justify-between gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${meta.badge}">${meta.icon} ${meta.name}</span>
-          </div>
-          <h3 class="text-lg sm:text-xl font-extrabold leading-snug">${q.q}</h3>
-          <div class="space-y-3">
-            ${q.opts.map((o, i) => {
-              let cls = 'border-slate-200 dark:border-slate-700 hover:border-indigo-400 bg-slate-50/50 dark:bg-slate-800/40';
-              if (mcqState.answered !== null) {
-                if (i === q.ans) cls = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200';
-                else if (i === mcqState.answered) cls = 'border-rose-500 bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-200';
-              }
-              return `<button ${mcqState.answered !== null ? 'disabled' : ''} onclick="answerMcq(${i})" class="w-full text-right p-4 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3 ${cls}">
-                <span class="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 flex items-center justify-center text-xs font-black shrink-0">${['א','ב','ג','ד'][i]}</span>
-                <span>${o}</span>
-              </button>`;
-            }).join('')}
-          </div>
-          ${mcqState.answered !== null ? `
-            <div class="rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 p-5 space-y-3 animate-fadeIn">
-              <div class="font-black text-sm ${mcqState.answered === q.ans ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
-                ${mcqState.answered === q.ans ? 'מעולה! תשובה נכונה ✓' : 'טעות — הנה ההסבר המדויק:'}
-              </div>
-              <p class="text-sm leading-relaxed">${q.exp}</p>
-              <div>${nevoBtnHtml(q.phrase, q.type, q.std)}</div>
-            </div>
-          ` : ''}
-          <div class="flex items-center justify-between pt-3 border-t border-slate-100 dark:border-slate-800">
-            <button onclick="mcqState.idx=Math.max(0,mcqState.idx-1);mcqState.answered=null;renderMcq()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-xs sm:text-sm">→ קודמת</button>
-            <button onclick="mcqState.idx=Math.floor(Math.random()*getFilteredMcq().length);mcqState.answered=null;renderMcq()" class="px-4 py-2.5 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-200 font-bold text-xs sm:text-sm">🎲 אקראית</button>
-            <button onclick="mcqState.idx=(mcqState.idx+1)%getFilteredMcq().length;mcqState.answered=null;renderMcq()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-xs sm:text-sm">הבאה ←</button>
-          </div>
-        </div>
-      `;
+    // ==================== QUIZ ====================
+    function toggleWrongOnlyMode() {
+      wrongOnlyMode = !wrongOnlyMode;
+      filterQuiz(true);
     }
 
-    function answerMcq(i) {
-      const q = getFilteredMcq()[mcqState.idx];
-      mcqState.answered = i;
-      state.totalAttempted++;
-      if (i === q.ans) state.totalCorrect++;
-      saveState();
-      renderMcq();
-    }
-
-    /*************************************************************************
-     * FIELD SIMULATIONS (70 SCENARIOS / 10 TOPICS)
-     *************************************************************************/
-    let activeSimTopic = 't1';
-
-    function regenerateAllSimulations() {
-      SIM_BANK = generate70Simulations();
-      renderSimulations();
-      showToast('הוגרלו 70 תרחישי בדק בית עם מדידות חדשות! 🎲', 'bg-amber-600');
-    }
-
-    function renderSimulations() {
-      document.getElementById('sim-topic-filters').innerHTML = SIM_TOPICS.map(t => `
-        <button onclick="activeSimTopic='${t.id}';renderSimulations()" class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${activeSimTopic === t.id ? 'bg-orange-500 text-white shadow' : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'}">
-          ${t.icon} ${t.name}
-        </button>
-      `).join('');
-
-      const topicMeta = SIM_TOPICS.find(t => t.id === activeSimTopic);
-      const list = SIM_BANK.filter(s => s.topicId === activeSimTopic);
-
-      document.getElementById('sim-scenarios-list').innerHTML = list.map(s => `
-        <div class="rounded-3xl bg-white dark:bg-slate-900 border ${s.userChoice === null ? 'border-slate-200 dark:border-slate-800' : (s.userChoice === s.expectedPass ? 'border-emerald-400' : 'border-rose-400')} p-6 shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="px-3 py-1 rounded-full text-xs font-extrabold ${topicMeta.badge}">${topicMeta.icon} ${s.title}</span>
-            ${s.userChoice !== null ? `<span class="px-2.5 py-0.5 rounded-full text-xs font-black ${s.userChoice === s.expectedPass ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.userChoice === s.expectedPass ? 'אבחון מדויק ✓' : 'אבחון שגוי ✕'}</span>` : ''}
-          </div>
-          <p class="text-sm sm:text-base leading-relaxed">${s.finding}</p>
-          <div class="flex flex-wrap gap-3">
-            <button onclick="answerSim('${s.id}', true)" class="px-5 py-2.5 rounded-xl text-sm font-black border-2 transition ${s.userChoice === true ? 'bg-emerald-600 text-white border-emerald-600' : 'border-emerald-300 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'}">✓ תקין (עובר תקן)</button>
-            <button onclick="answerSim('${s.id}', false)" class="px-5 py-2.5 rounded-xl text-sm font-black border-2 transition ${s.userChoice === false ? 'bg-rose-600 text-white border-rose-600' : 'border-rose-300 text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40'}">✕ ליקוי (נכשל)</button>
-          </div>
-          ${s.userChoice !== null ? `
-            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-4 space-y-2 animate-fadeIn">
-              <div class="text-sm"><strong>הסבר הנדסי:</strong> ${s.exp}</div>
-              <div>${nevoBtnHtml(s.phrase, s.type, s.std)}</div>
-            </div>
-          ` : ''}
-        </div>
-      `).join('');
-    }
-
-    function answerSim(id, choice) {
-      const s = SIM_BANK.find(x => x.id === id);
-      if (!s) return;
-      if (s.userChoice === null) {
-        state.totalAttempted++;
-        if (choice === s.expectedPass) state.totalCorrect++;
-        saveState();
+    function filterQuiz(resetIndex = true) {
+      quizCategory = document.getElementById('quizCategorySelect').value;
+      const btn = document.getElementById('btnWrongFilter');
+      if (wrongOnlyMode) {
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-600 text-white bg-rose-600 transition';
+        quizList = QUESTIONS.filter(q => state.wrongIds.includes(q.id));
+        document.getElementById('quizModeSubtitle').textContent = 'מצב חזרה: שאלות שטעית בהן בלבד';
+      } else {
+        btn.className = 'px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-200 text-rose-600 bg-rose-50 hover:bg-rose-100 transition';
+        quizList = quizCategory === 'הכל' ? [...QUESTIONS] : QUESTIONS.filter(q => q.category === quizCategory);
+        document.getElementById('quizModeSubtitle').textContent = `נושא פעיל: ${quizCategory} (${quizList.length} שאלות)`;
       }
-      s.userChoice = choice;
-      renderSimulations();
-    }
-
-    /*************************************************************************
-     * TRUE / FALSE DECK
-     *************************************************************************/
-    let tfIdx = 0, tfAnswered = null;
-
-    function renderTf() {
-      const item = TF_BANK[tfIdx];
-      document.getElementById('tf-progress-pill').textContent = `כרטיסייה ${tfIdx + 1} מתוך ${TF_BANK.length}`;
-      document.getElementById('tf-card-container').innerHTML = `
-        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 shadow-sm text-center space-y-6">
-          <div class="text-4xl">⚡</div>
-          <h3 class="text-xl sm:text-2xl font-black leading-snug">${item.q}</h3>
-          <div class="flex flex-wrap justify-center gap-4">
-            <button ${tfAnswered !== null ? 'disabled' : ''} onclick="answerTf(true)" class="px-8 py-4 rounded-2xl text-base font-black border-2 transition ${tfAnswered === true ? (item.ans === true ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-rose-600 text-white border-rose-600') : 'border-emerald-300 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50'}">✓ נכון</button>
-            <button ${tfAnswered !== null ? 'disabled' : ''} onclick="answerTf(false)" class="px-8 py-4 rounded-2xl text-base font-black border-2 transition ${tfAnswered === false ? (item.ans === false ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-rose-600 text-white border-rose-600') : 'border-rose-300 text-rose-700 dark:text-rose-300 hover:bg-rose-50'}">✕ לא נכון</button>
-          </div>
-          ${tfAnswered !== null ? `
-            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 p-5 text-right space-y-3 animate-fadeIn">
-              <div class="font-black text-sm ${tfAnswered === item.ans ? 'text-emerald-600' : 'text-rose-600'}">${tfAnswered === item.ans ? 'תשובה נכונה! ✓' : 'טעות!'}</div>
-              <p class="text-sm">${item.exp}</p>
-              <div>${nevoBtnHtml(item.phrase, item.type, item.std)}</div>
-            </div>
-          ` : ''}
-          <div class="flex justify-between pt-4 border-t border-slate-100 dark:border-slate-800">
-            <button onclick="tfIdx=Math.max(0,tfIdx-1);tfAnswered=null;renderTf()" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">→ קודמת</button>
-            <button onclick="tfIdx=(tfIdx+1)%TF_BANK.length;tfAnswered=null;renderTf()" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm">הבאה ←</button>
-          </div>
-        </div>
-      `;
-    }
-
-    function answerTf(val) {
-      tfAnswered = val;
-      state.totalAttempted++;
-      if (val === TF_BANK[tfIdx].ans) state.totalCorrect++;
-      saveState();
-      renderTf();
-    }
-
-    /*************************************************************************
-     * OFFICIAL 50-QUESTION EXAM (90 MINUTES + EMAIL/WHATSAPP/CLIPBOARD REPORT)
-     *************************************************************************/
-    const EXAM_DURATION_SEC = 90 * 60; // 01:30:00
-    let exam = {
-      studentName: '',
-      questions: [],
-      answers: {},
-      idx: 0,
-      secondsLeft: EXAM_DURATION_SEC,
-      timerId: null
-    };
-
-    function formatHMS(sec) {
-      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
-      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
-      const s = String(sec % 60).padStart(2, '0');
-      return `${h}:${m}:${s}`;
-    }
-
-    function startOfficialExam() {
-      const nameInput = document.getElementById('exam-student-name').value.trim();
-      const err = document.getElementById('exam-name-error');
-      if (nameInput.length < 2) {
-        err.classList.remove('hidden');
-        return;
+      if (resetIndex || quizIndex >= quizList.length) {
+        quizIndex = 0;
+        currentAnswerSelected = null;
       }
-      err.classList.add('hidden');
-
-      const pool = [...MCQ_BANK].sort(() => 0.5 - Math.random());
-      exam = {
-        studentName: nameInput,
-        questions: pool.slice(0, 50),
-        answers: {},
-        idx: 0,
-        secondsLeft: EXAM_DURATION_SEC,
-        timerId: null
-      };
-
-      document.getElementById('exam-setup-view').classList.add('hidden');
-      document.getElementById('exam-result-view').classList.add('hidden');
-      document.getElementById('exam-active-view').classList.remove('hidden');
-      document.getElementById('exam-student-badge').textContent = `נבחן: ${exam.studentName}`;
-
-      document.getElementById('exam-timer-display').textContent = formatHMS(exam.secondsLeft);
-      exam.timerId = setInterval(() => {
-        exam.secondsLeft--;
-        document.getElementById('exam-timer-display').textContent = formatHMS(Math.max(0, exam.secondsLeft));
-        if (exam.secondsLeft <= 0) submitOfficialExam(true);
-      }, 1000);
-
-      renderExamQ();
+      renderQuizCard();
     }
 
-    function renderExamQ() {
-      const q = exam.questions[exam.idx];
-      const total = exam.questions.length;
-      const sel = exam.answers[exam.idx];
-      document.getElementById('exam-q-progress').textContent = `שאלה ${exam.idx + 1} מתוך ${total}`;
-      document.getElementById('exam-progress-bar').style.width = `${((exam.idx + 1) / total) * 100}%`;
-      document.getElementById('exam-prev-btn').disabled = exam.idx === 0;
-      document.getElementById('exam-next-btn').textContent = exam.idx === total - 1 ? 'סיים והגש מבחן ✓' : 'שאלה הבאה ←';
+    function renderQuizCard() {
+      const container = document.getElementById('quizCardContainer');
+      document.getElementById('quizWrongBadge').textContent = state.wrongIds.length;
 
-      document.getElementById('exam-question-box').innerHTML = `
-        <h3 class="text-lg sm:text-xl font-extrabold leading-snug">${exam.idx + 1}. ${q.q}</h3>
-        <div class="space-y-3">
-          ${q.opts.map((o, i) => `
-            <button onclick="exam.answers[${exam.idx}]=${i};renderExamQ()" class="w-full text-right p-4 rounded-2xl border-2 font-bold text-sm sm:text-base transition flex items-center gap-3
-              ${sel === i ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-200' : 'border-slate-200 dark:border-slate-700 hover:border-indigo-300 bg-slate-50/50 dark:bg-slate-800/40'}">
-              <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black shrink-0 ${sel === i ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-700'}">${['א','ב','ג','ד'][i]}</span>
-              <span>${o}</span>
+      if (quizList.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-10 space-y-3">
+            <div class="text-4xl">🎉</div>
+            <h3 class="text-lg font-extrabold text-slate-900">אין שאלות להצגה כאן</h3>
+            <p class="text-sm text-slate-500">מעולה! אין לך כרגע טעויות שמחכות לחזרה.</p>
+            <button onclick="wrongOnlyMode=false;document.getElementById('quizCategorySelect').value='הכל';filterQuiz(true);" class="mt-2 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-black text-sm hover:bg-amber-400 transition">
+              חזור לכל השאלות
             </button>
-          `).join('')}
-        </div>
-      `;
-    }
-
-    function moveExamQ(delta) {
-      if (delta === 1 && exam.idx === exam.questions.length - 1) {
-        submitOfficialExam(false);
+          </div>`;
         return;
       }
-      exam.idx = Math.max(0, Math.min(exam.questions.length - 1, exam.idx + delta));
-      renderExamQ();
+
+      const q = quizList[quizIndex];
+      const answeredInfo = currentAnswerSelected !== null ? { selected: currentAnswerSelected, correct: currentAnswerSelected === q.correct } : null;
+      const diag = q.diagram && SVG_DIAGRAMS[q.diagram] ? SVG_DIAGRAMS[q.diagram] : null;
+
+      const optionsHtml = q.options.map((opt, idx) => {
+        let cls = 'bg-slate-50 hover:bg-amber-50 border-slate-200 hover:border-amber-400 text-slate-800';
+        let badge = '';
+        if (answeredInfo) {
+          if (idx === q.correct) {
+            cls = 'bg-emerald-50 border-emerald-500 text-emerald-900 ring-1 ring-emerald-500';
+            badge = '<span class="text-emerald-600 font-black">✓ נכון</span>';
+          } else if (idx === answeredInfo.selected && !answeredInfo.correct) {
+            cls = 'bg-rose-50 border-rose-500 text-rose-900';
+            badge = '<span class="text-rose-600 font-black">✗ שגוי</span>';
+          } else {
+            cls = 'bg-slate-50 border-slate-200 text-slate-400 opacity-70';
+          }
+        }
+        return `
+          <button ${answeredInfo ? 'disabled' : `onclick="selectAnswer(${idx})"`} class="w-full text-right p-4 rounded-xl border-2 transition flex items-center justify-between gap-3 ${cls}">
+            <span class="font-semibold text-sm sm:text-base leading-snug">${opt}</span>
+            <span class="shrink-0 text-xs">${badge}</span>
+          </button>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <span class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-900">${q.category}</span>
+          <span class="text-xs font-bold text-slate-400">שאלה ${quizIndex + 1} מתוך ${quizList.length}</span>
+        </div>
+        <h3 class="text-lg sm:text-xl font-black text-slate-900 leading-relaxed mb-5">${q.question}</h3>
+        ${diag ? `<div class="mb-5 max-w-md mx-auto">${diag.svg}<p class="text-[11px] text-center text-slate-500 font-semibold mt-1">${diag.title}</p></div>` : ''}
+        <div class="space-y-3">${optionsHtml}</div>
+        ${answeredInfo ? `
+          <div class="mt-5 p-4 sm:p-5 rounded-2xl border ${answeredInfo.correct ? 'bg-emerald-50/80 border-emerald-200' : 'bg-amber-50 border-amber-200'} space-y-2.5">
+            <div class="flex items-center gap-2 font-black text-sm ${answeredInfo.correct ? 'text-emerald-800' : 'text-amber-900'}">
+              <span>${answeredInfo.correct ? '✅ תשובה מדויקת!' : '💡 הסבר ודיוק לוועדה:'}</span>
+            </div>
+            <p class="text-sm text-slate-700 leading-relaxed">${q.explanation || ''}</p>
+            <div class="pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-bold text-slate-600">📌 הפניה: ${q.ref || 'תקנות הבטיחות בעבודה'}</p>
+              <button -2 onclick="openNevoSource('${q.ref}', '${q.nevoUrl || ''}')"
+                <span>🔗</span><span>פתח מקור רשמי באתר נבו</span>
+              </button>
+            </div>
+          </div>
+        ` : ''}
+        <div class="flex items-center justify-between gap-3 mt-6 pt-4 border-t border-slate-100">
+          <button onclick="prevQuiz()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">→ קודמת</button>
+          <button onclick="nextQuiz()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm transition">
+            ${quizIndex < quizList.length - 1 ? 'השאלה הבאה ←' : 'סיום / התחל מחדש ↺'}
+          </button>
+        </div>`;
     }
 
-    function copyReportText(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('הדוח הועתק ללוח בהצלחה! 📋');
-      } catch (e) {
-        showToast('לא ניתן להעתיק אוטומטית', 'bg-rose-600');
+    function selectAnswer(idx) {
+      const q = quizList[quizIndex];
+      const isCorrect = idx === q.correct;
+      currentAnswerSelected = idx;
+      state.answered[q.id] = { selected: idx, correct: isCorrect };
+      state.totalAttempts += 1;
+      if (isCorrect) {
+        state.correctAttempts += 1;
+        state.wrongIds = state.wrongIds.filter(id => id !== q.id);
+      } else if (!state.wrongIds.includes(q.id)) {
+        state.wrongIds.push(q.id);
       }
-      document.body.removeChild(ta);
+      saveState();
+      updateDashboard();
+      renderQuizCard();
     }
 
-    function submitOfficialExam(isTimeout) {
-      clearInterval(exam.timerId);
-      let correct = 0;
-      exam.questions.forEach((q, i) => {
-        if (exam.answers[i] === q.ans) correct++;
+    function nextQuiz() { currentAnswerSelected = null; quizIndex = quizIndex < quizList.length - 1 ? quizIndex + 1 : 0; renderQuizCard(); }
+    function prevQuiz() { currentAnswerSelected = null; quizIndex = quizIndex > 0 ? quizIndex - 1 : quizList.length - 1; renderQuizCard(); }
+
+    // ==================== 50 SCENARIOS ====================
+    function renderScenarios() {
+      const cat = document.getElementById('simCategorySelect').value;
+      const status = document.getElementById('simStatusSelect').value;
+      const search = (document.getElementById('simSearchInput').value || '').trim().toLowerCase();
+
+      const knownCount = Object.values(state.simRatings).filter(v => v === 'known').length;
+      const reviewCount = Object.values(state.simRatings).filter(v => v === 'review').length;
+      document.getElementById('simStatsKnown').textContent = knownCount;
+      document.getElementById('simStatsReview').textContent = reviewCount;
+
+      const filtered = SCENARIOS.filter((s, idx) => {
+        if (cat !== 'הכל' && s.cat !== cat) return false;
+        const r = state.simRatings[s.id] || 'unrated';
+        if (status !== 'all' && r !== status) return false;
+        if (search && !s.title.toLowerCase().includes(search) && !s.situation.toLowerCase().includes(search) && !s.cat.toLowerCase().includes(search)) return false;
+        return true;
       });
-      const total = exam.questions.length;
-      const wrong = total - correct;
-      const score = Math.round((correct / total) * 100);
-      const passed = score >= 60;
-      const timeUsed = formatHMS(EXAM_DURATION_SEC - Math.max(0, exam.secondsLeft));
-      const dateStr = new Date().toLocaleString('he-IL');
 
-      state.exams.unshift({ name: exam.studentName, date: dateStr, score, correct, wrong, timeUsed });
-      state.totalAttempted += total;
-      state.totalCorrect += correct;
-      saveState();
+      const list = document.getElementById('scenariosList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-slate-400 font-bold border border-slate-200">לא נמצאו סימולציות התואמות לסינון</div>`;
+        return;
+      }
 
-      const reportText = [
-        `📋 דוח תוצאות מבחן הסמכה - מאתר ליקויי בנייה`,
-        `👤 שם הנבחן: ${exam.studentName}`,
-        `📅 תאריך: ${dateStr}`,
-        `🎯 ציון סופי: ${score}% (${passed ? 'עבר בהצלחה' : 'לא עבר'})`,
-        `✅ תשובות נכונות: ${correct}`,
-        `❌ תשובות שגויות: ${wrong}`,
-        `⏱️ זמן בחינה: ${timeUsed}`
-      ].join('\n');
-
-      // Dynamically construct mailto & WhatsApp links
-      const mailSubject = encodeURIComponent(`תוצאות מבחן מאתר ליקויי בנייה - ${exam.studentName} (${score}%)`);
-      const mailBody = encodeURIComponent(reportText);
-      const mailtoHref = `mailto:${OWNER_EMAIL}?subject=${mailSubject}&body=${mailBody}`;
-
-      const waBase = ['https:', '', 'wa.me', OWNER_WA_PHONE].join('/');
-      const waHref = `${waBase}?text=${encodeURIComponent(reportText)}`;
-
-      window.__lastReportText = reportText;
-
-      document.getElementById('exam-active-view').classList.add('hidden');
-      const resView = document.getElementById('exam-result-view');
-      resView.classList.remove('hidden');
-      resView.innerHTML = `
-        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 shadow-lg text-center space-y-6">
-          <div class="text-6xl">${passed ? '🏆' : '💪'}</div>
-          <div class="space-y-1">
-            ${isTimeout ? '<div class="text-xs font-black text-rose-500">זמן המבחן הסתיים (90 דקות)</div>' : ''}
-            <h2 class="text-3xl font-black ${passed ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
-              ${passed ? 'עברת את המבחן בהצלחה!' : 'לא עברת הפעם — המשך לתרגל'}
-            </h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 font-bold">נבחן: ${exam.studentName} • זמן בחינה: ${timeUsed}</p>
-          </div>
-
-          <div class="grid grid-cols-3 gap-3 max-w-lg mx-auto">
-            <div class="rounded-2xl bg-slate-50 dark:bg-slate-800 p-4">
-              <div class="text-xs text-slate-500 font-bold">ציון סופי</div>
-              <div class="text-2xl font-black ${passed ? 'text-emerald-600' : 'text-rose-600'}">${score}%</div>
+      list.innerHTML = filtered.map(s => {
+        const rating = state.simRatings[s.id];
+        const num = s.id.replace('s', '');
+        return `
+          <div class="bg-white rounded-2xl border ${rating === 'known' ? 'border-emerald-300' : rating === 'review' ? 'border-rose-300' : 'border-slate-200'} shadow-sm overflow-hidden">
+            <div class="p-5 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-black px-2.5 py-1 rounded-lg bg-slate-900 text-amber-400">#${num}</span>
+                  <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${s.cat}</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="rateScenario('${s.id}', 'known')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border transition ${rating === 'known' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'}">✅ שולט</button>
+                  <button onclick="rateScenario('${s.id}', 'review')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border transition ${rating === 'review' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'}">🔄 לחזרה</button>
+                </div>
+              </div>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${s.title}</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">${s.situation}</p>
+              <div class="pt-1 flex flex-wrap items-center gap-2">
+                <button onclick="document.getElementById('sim-ans-${s.id}').classList.toggle('hidden')" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition">
+                  👁️ הצג תשובה מומלצת וסדר פעולות
+                </button>
+                <button onclick="openNevoSource('${s.ref.replace(/'/g, "\\'")}')" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sky-800 border border-slate-200 font-bold text-xs transition">
+                  🔗 מקור בנבו
+                </button>
+              </div>
             </div>
-            <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 p-4">
-              <div class="text-xs text-emerald-700 dark:text-emerald-300 font-bold">נכונות</div>
-              <div class="text-2xl font-black text-emerald-600">${correct}</div>
+            <div id="sim-ans-${s.id}" class="hidden bg-slate-900 text-white p-5 border-t border-slate-800 space-y-3">
+              <p class="text-xs font-black text-amber-400">סדר הפעולות המומלץ לוועדה (${s.ref}):</p>
+              <ol class="space-y-2 text-sm">
+                ${s.steps.map((st, i) => `
+                  <li class="flex items-start gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0 mt-0.5">${i + 1}</span>
+                    <span class="text-slate-100 leading-relaxed">${st}</span>
+                  </li>`).join('')}
+              </ol>
             </div>
-            <div class="rounded-2xl bg-rose-50 dark:bg-rose-950/40 p-4">
-              <div class="text-xs text-rose-700 dark:text-rose-300 font-bold">שגויות</div>
-              <div class="text-2xl font-black text-rose-600">${wrong}</div>
-            </div>
-          </div>
-
-          <!-- 3 Dynamic Reporting Buttons -->
-          <div class="flex flex-wrap justify-center gap-3 pt-2">
-            <a href="${mailtoHref}" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm shadow-lg transition flex items-center gap-2">
-              <span>📧</span> שלח דוח למייל
-            </a>
-            <a href="${waHref}" target="_blank" rel="noopener noreferrer" class="px-6 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow-lg transition flex items-center gap-2">
-              <span>💬</span> שלח דוח לוואטסאפ
-            </a>
-            <button onclick="copyReportText(window.__lastReportText)" class="px-6 py-3.5 rounded-2xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-black text-sm transition flex items-center gap-2">
-              <span>📋</span> העתק דוח ללוח
-            </button>
-          </div>
-
-          <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex justify-center gap-3">
-            <button onclick="document.getElementById('exam-result-view').classList.add('hidden');document.getElementById('exam-setup-view').classList.remove('hidden');" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 font-bold text-sm">מבחן חדש</button>
-            <button onclick="switchTab('home')" class="px-5 py-2.5 rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-200 font-bold text-sm">חזרה לדשבורד</button>
-          </div>
-        </div>
-      `;
+          </div>`;
+      }).join('');
     }
 
-    /*************************************************************************
-     * INIT
-     *************************************************************************/
-    (function init() {
-      if (localStorage.getItem('bedek_theme_v2') === 'dark') {
-        document.documentElement.classList.add('dark');
+    function rateScenario(id, status) {
+      state.simRatings[id] = state.simRatings[id] === status ? null : status;
+      if (!state.simRatings[id]) delete state.simRatings[id];
+      saveState();
+      updateDashboard();
+      renderScenarios();
+    }
+
+    // ==================== DIAGRAMS GALLERY ====================
+    function renderDiagrams() {
+      document.getElementById('diagramsGrid').innerHTML = Object.values(SVG_DIAGRAMS).map(d => `
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-black text-slate-900 text-base">${d.title}</h3>
+            <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">${d.cat}</span>
+          </div>
+          ${d.svg}
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${d.desc}</p>
+          <button onclick="openNevoSource('${d.ref.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-900 text-amber-400 hover:bg-slate-800 transition">
+            <span>🔗</span><span>${d.ref} (נבו)</span>
+          </button>
+        </div>`).join('');
+    }
+
+    // ==================== FLASHCARDS ====================
+    function filterFlashcards(resetIndex = true) {
+      fcCategory = document.getElementById('flashcardCategorySelect').value;
+      fcList = fcCategory === 'הכל' ? [...SEED_FLASHCARDS] : SEED_FLASHCARDS.filter(f => f.category === fcCategory);
+      if (resetIndex || fcIndex >= fcList.length) { fcIndex = 0; fcFlipped = false; }
+      renderFlashcard();
+    }
+    function shuffleFlashcards() {
+      for (let i = fcList.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [fcList[i], fcList[j]] = [fcList[j], fcList[i]];
       }
+      fcIndex = 0; fcFlipped = false; renderFlashcard(); showToast('הכרטיסיות עורבבו!');
+    }
+    function flipFlashcard() {
+      fcFlipped = !fcFlipped;
+      document.getElementById('flashcardInner').classList.toggle('rotate-y-180', fcFlipped);
+    }
+    function renderFlashcard() {
+      if (fcList.length === 0) return;
+      const fc = fcList[fcIndex];
+      document.getElementById('flashcardCounter').textContent = `כרטיסייה ${fcIndex + 1} מתוך ${fcList.length}`;
+      document.getElementById('fcCategoryFront').textContent = fc.category;
+      document.getElementById('fcCategoryBack').textContent = fc.category;
+      document.getElementById('fcQuestion').textContent = fc.q;
+      document.getElementById('fcAnswer').textContent = fc.a;
+      document.getElementById('fcNote').textContent = fc.note || '';
+      document.getElementById('flashcardInner').classList.toggle('rotate-y-180', fcFlipped);
+
+      const rating = state.flashcardRatings[fc.id];
+      const badge = document.getElementById('flashcardStatusBadge');
+      if (rating === 'known') { badge.textContent = '✅ ידעתי'; badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700'; }
+      else if (rating === 'review') { badge.textContent = '🔄 לחזרה'; badge.className = 'px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-700'; }
+      else { badge.textContent = 'לא דורג'; badge.className = 'px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-600'; }
+    }
+    function rateFlashcard(known) {
+      state.flashcardRatings[fcList[fcIndex].id] = known ? 'known' : 'review';
+      saveState(); showToast(known ? 'סומן כ"ידעתי" ✅' : 'נוסף לחזרה 🔄'); nextFlashcard();
+    }
+    function nextFlashcard() { fcFlipped = false; fcIndex = (fcIndex + 1) % fcList.length; renderFlashcard(); }
+    function prevFlashcard() { fcFlipped = false; fcIndex = fcIndex > 0 ? fcIndex - 1 : fcList.length - 1; renderFlashcard(); }
+
+    // ==================== CHEAT SHEET ====================
+    function renderCheatSheet() {
+      const q = (document.getElementById('cheatSearch').value || '').trim().toLowerCase();
+      const filtered = CHEAT_SHEET.filter(item =>
+        item.title.toLowerCase().includes(q) || item.value.toLowerCase().includes(q) ||
+        item.detail.toLowerCase().includes(q) || item.cat.toLowerCase().includes(q)
+      );
+      document.getElementById('cheatSheetGrid').innerHTML = filtered.length ? filtered.map(item => `
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-start justify-between gap-4">
+          <div class="space-y-1">
+            <span class="text-[11px] font-bold text-slate-400">${item.cat}</span>
+            <h4 class="font-extrabold text-slate-900 text-base">${item.title}</h4>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${item.detail}</p>
+          </div>
+          <div class="shrink-0 bg-amber-100 border border-amber-300 text-amber-900 font-black text-sm px-3 py-1.5 rounded-xl text-center">${item.value}</div>
+        </div>`).join('') : `<div class="col-span-full text-center py-8 text-slate-400 font-bold">לא נמצאו תוצאות</div>`;
+    }
+
+    // ==================== LOCAL ADMIN ====================
+    function openAdminAuthModal() {
+      if (isAdminLoggedIn) { switchTab('admin'); return; }
+      closeMobileSidebar();
+      document.getElementById('adminAuthError').classList.add('hidden');
+      document.getElementById('adminPasswordInput').value = '';
+      document.getElementById('adminAuthModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('adminPasswordInput').focus(), 100);
+    }
+    function closeAdminAuthModal() { document.getElementById('adminAuthModal').classList.add('hidden'); }
+    function verifyAdminPassword() {
+      if (document.getElementById('adminPasswordInput').value.trim() === ADMIN_PASS) {
+        isAdminLoggedIn = true; closeAdminAuthModal(); showToast('התחברת לניהול שאלות מקומי 🔓'); switchTab('admin');
+      } else { document.getElementById('adminAuthError').classList.remove('hidden'); }
+    }
+    function logoutAdmin() { isAdminLoggedIn = false; showToast('יצאת מניהול שאלות'); switchTab('home'); }
+
+    function renderAdminList() {
+      const filter = (document.getElementById('adminSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = QUESTIONS.filter(q => q.question.toLowerCase().includes(filter) || q.category.toLowerCase().includes(filter));
+      document.getElementById('adminQuestionsCount').textContent = QUESTIONS.length;
+      document.getElementById('adminQuestionsList').innerHTML = filtered.map(q => `
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1 flex-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800">${q.category}</span>
+              <span class="text-[11px] text-slate-400 font-mono">${q.id}</span>
+            </div>
+            <p class="font-bold text-sm text-slate-900">${q.question}</p>
+            <p class="text-xs text-emerald-700 font-semibold">✓ ${q.options?.[q.correct] || ''}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openQuestionForm('${q.id}')" class="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-xs transition">✏️ ערוך</button>
+            <button onclick="deleteQuestion('${q.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 font-bold text-xs transition">🗑️ מחק</button>
+          </div>
+        </div>`).join('');
+    }
+
+    function openQuestionForm(editId = '') {
+      document.getElementById('qFormId').value = editId;
+      if (editId) {
+        const q = QUESTIONS.find(x => x.id === editId);
+        if (!q) return;
+        document.getElementById('questionFormTitle').textContent = 'עריכת שאלה קיימת';
+        document.getElementById('qFormCategory').value = q.category;
+        document.getElementById('qFormText').value = q.question;
+        for (let i = 0; i < 4; i++) document.getElementById('qFormOpt' + i).value = q.options[i] || '';
+        document.getElementById('qFormCorrect').value = String(q.correct);
+        document.getElementById('qFormExplanation').value = q.explanation || '';
+        document.getElementById('qFormRef').value = q.ref || '';
+      } else {
+        document.getElementById('questionFormTitle').textContent = 'הוספת שאלה חדשה';
+        document.getElementById('qFormText').value = '';
+        for (let i = 0; i < 4; i++) document.getElementById('qFormOpt' + i).value = '';
+        document.getElementById('qFormCorrect').value = '0';
+        document.getElementById('qFormExplanation').value = '';
+        document.getElementById('qFormRef').value = '';
+      }
+      document.getElementById('questionFormModal').classList.remove('hidden');
+    }
+    function closeQuestionForm() { document.getElementById('questionFormModal').classList.add('hidden'); }
+    function saveQuestionFromForm() {
+      const id = document.getElementById('qFormId').value || ('q_' + Date.now());
+      const text = document.getElementById('qFormText').value.trim();
+      const opts = [0,1,2,3].map(i => document.getElementById('qFormOpt' + i).value.trim());
+      if (!text || opts.some(o => !o)) { showToast('אנא מלא את נוסח השאלה וכל 4 התשובות'); return; }
+      const obj = {
+        id,
+        category: document.getElementById('qFormCategory').value,
+        question: text,
+        options: opts,
+        correct: parseInt(document.getElementById('qFormCorrect').value, 10) || 0,
+        explanation: document.getElementById('qFormExplanation').value.trim(),
+        ref: document.getElementById('qFormRef').value.trim() || 'תקנות הבטיחות בעבודה (עבודות בנייה)'
+      };
+      const idx = QUESTIONS.findIndex(x => x.id === id);
+      if (idx >= 0) QUESTIONS[idx] = obj; else QUESTIONS.unshift(obj);
+      saveQuestions(); updateDashboard(); renderAdminList(); closeQuestionForm(); showToast('השאלה נשמרה במכשיר! ✅');
+    }
+    function deleteQuestion(id) {
+      QUESTIONS = QUESTIONS.filter(q => q.id !== id);
+      state.wrongIds = state.wrongIds.filter(w => w !== id);
+      saveQuestions(); saveState(); updateDashboard(); renderAdminList(); showToast('השאלה נמחקה');
+    }
+
+    function exportQuestionsJSON() {
+      try {
+        const blob = new Blob([JSON.stringify(QUESTIONS, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'foreman-questions-backup.json';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('קובץ JSON יוצא בהצלחה! ⬇️');
+      } catch (e) { showToast('שגיאה בייצוא JSON'); }
+    }
+    function importQuestionsJSON(event) {
+      const file = event.target.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!Array.isArray(parsed) || !parsed.length) throw new Error('Invalid');
+          QUESTIONS = parsed; saveQuestions(); updateDashboard(); renderAdminList(); showToast(`יובאו ${parsed.length} שאלות בהצלחה!`);
+        } catch (err) { showToast('קובץ JSON לא תקין'); }
+      };
+      reader.readAsText(file); event.target.value = '';
+    }
+
+    // Reset & Restore Modals
+    function openResetModal() { document.getElementById('resetModal').classList.remove('hidden'); }
+    function closeResetModal() { document.getElementById('resetModal').classList.add('hidden'); }
+    function executeResetProgress() {
+      state = { answered: {}, wrongIds: [], simRatings: {}, flashcardRatings: {}, totalAttempts: 0, correctAttempts: 0 };
+      saveState(); closeResetModal(); updateDashboard(); if (currentTab === 'quiz') filterQuiz(true); showToast('ההתקדמות אופסה');
+    }
+    function openRestoreSeedModal() { document.getElementById('restoreSeedModal').classList.remove('hidden'); }
+    function closeRestoreSeedModal() { document.getElementById('restoreSeedModal').classList.add('hidden'); }
+    function executeRestoreSeed() {
+      QUESTIONS = [...SEED_QUESTIONS]; saveQuestions(); closeRestoreSeedModal(); updateDashboard(); renderAdminList(); showToast('מאגר ברירת המחדל שוחזר!');
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadQuestions();
       loadState();
-      renderHome();
-    })();
+      populateSelects();
+      renderHomeChips();
+      updateDashboard();
+      switchTab('home');
+    });
   </script>
+ <script>
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRYEEQZeiEfrm3expkgtNX4lhlxjbPPc3pVt6AN49gKXEDOQ0MCdpZUNRA_wi7Cs-vEqUnLpD0PRy5X/pub?output=csv";
+
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+      else { inQuotes = !inQuotes; }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+async function syncQuestionsFromSheet() {
+  try {
+    const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+    if (!res.ok) {
+      if (typeof showToast === 'function') showToast("שגיאה בטעינת הגיליון: " + res.status);
+      return;
+    }
+    const text = await res.text();
+    const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (lines.length < 2) {
+      if (typeof showToast === 'function') showToast("הגיליון חזר ריק");
+      return;
+    }
+
+    const existingIds = new Set(QUESTIONS.map(q => q.id));
+    let added = 0;
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      if (cols.length < 8) continue;
+
+      const id = 'sheet_' + (cols[0] || i);
+      const category = cols[1] || 'כללי';
+      const question = cols[2] || '';
+      const options = [cols[3] || '', cols[4] || '', cols[5] || '', cols[6] || ''];
+      const correctRaw = parseInt(cols[7], 10);
+      const correct = (correctRaw >= 1 && correctRaw <= 4) ? correctRaw - 1 : 0;
+      const explanation = cols[8] || '';
+     const ref = cols[9] || 'תקנות הבטיחות בעבודה';
+const nevoUrl = cols[11] || '';
+
+if (question && options.every(o => o.length > 0) && !existingIds.has(id)) {
+  QUESTIONS.push({ id, category, question, options, correct, explanation, ref, nevoUrl });
+  existingIds.add(id);
+  added++;
+}
+    
+    }
+
+    const allCats = [...new Set([...CATEGORIES, ...QUESTIONS.map(q => q.category)])];
+    CATEGORIES.length = 0;
+    allCats.forEach(c => CATEGORIES.push(c));
+
+    populateSelects();
+    renderHomeChips();
+    updateDashboard();
+    if (currentTab === 'quiz') filterQuiz(false);
+    if (currentTab === 'admin') renderAdminList();
+
+    if (typeof showToast === 'function') {
+      showToast(added > 0 ? `נטענו ${added} שאלות חדשות מהגיליון!` : "הגיליון מסונכרן");
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') showToast("שגיאה בחיבור: " + err.message);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(syncQuestionsFromSheet, 400);
+});
+   // כתובת ה-Web App של Apps Script (מוגדרת ומוכנה)
+const RESULTS_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbzIpw8BptzFU4o5HTPLDtsvh6fkBkxMzA2LXqhzPA8k2WRL_RyYaxqiqwgE1mGnF6xD/exec";
+const MY_WHATSAPP = "972526299772"; // אם תרצה כפתור וואטסאפ ישיר אליך: החלף במספר שלך עם 972 במקום ה-0
+
+let exam15 = { active: false, name: "", list: [], idx: 0, correct: 0 };
+
+function createExam15Button() {
+  const home = document.querySelector("#tab-home") || document.body;
+  if (document.getElementById("btn-start-exam15")) return;
+  const btn = document.createElement("button");
+  btn.id = "btn-start-exam15";
+  btn.innerText = "📝 התחל מבחן מסכם (15 שאלות)";
+  btn.style.cssText = "width:100%; padding:14px; margin:12px 0; background:#16a34a; color:#fff; font-weight:bold; border-radius:12px; border:none; font-size:16px; cursor:pointer;";
+  btn.onclick = startExam15;
+  home.prepend(btn);
+}
+
+function startExam15() {
+  if (!QUESTIONS || QUESTIONS.length < 15) {
+    alert("השאלות עדיין נטענות מהגיליון, נסה שוב בעוד שנייה.");
+    return;
+  }
+  const name = prompt("מה שמך? (לצורך תיעוד הציון)");
+  if (!name || !name.trim()) return;
+
+  const shuffled = [...QUESTIONS].sort(() => Math.random() - 0.5).slice(0, 15);
+  exam15 = { active: true, name: name.trim(), list: shuffled, idx: 0, correct: 0 };
+  renderExam15Modal();
+}
+
+function renderExam15Modal() {
+  let modal = document.getElementById("exam15-modal");
+  if (!modal) {
+    modal = document.createElement("div");
+    modal.id = "exam15-modal";
+    modal.style.cssText = "position:fixed; inset:0; background:#f8fafc; z-index:9999; overflow-y:auto; padding:20px; direction:rtl; font-family:Heebo,sans-serif;";
+    document.body.appendChild(modal);
+  }
+  if (exam15.idx >= 15) {
+    finishExam15(modal);
+    return;
+  }
+  const q = exam15.list[exam15.idx];
+  modal.innerHTML = `
+    <div style="max-width:500px; margin:0 auto;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <strong>מבחן (${exam15.name}) — שאלה ${exam15.idx + 1} מתוך 15</strong>
+        <button onclick="document.getElementById('exam15-modal').remove()" style="background:#ef4444;color:#fff;border:none;border-radius:8px;padding:6px 12px;">צא</button>
+      </div>
+      <div style="background:#fff; padding:16px; border-radius:12px; box-shadow:0 2px 8px rgba(0,0,0,0.08); margin-bottom:16px;">
+        <div style="font-size:12px; color:#64748b; margin-bottom:6px;">${q.category}</div>
+        <div style="font-size:17px; font-weight:600; line-height:1.5;">${q.question}</div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        ${q.options.map((opt, i) => `
+          <button onclick="answerExam15(${i})" style="text-align:right; padding:14px; background:#fff; border:2px solid #cbd5e1; border-radius:10px; font-size:15px; cursor:pointer;">
+            ${opt}
+          </button>
+        `).join("")}
+      </div>
+    </div>`;
+}
+
+function answerExam15(choice) {
+  const q = exam15.list[exam15.idx];
+  if (choice === q.correct) exam15.correct++;
+  exam15.idx++;
+  renderExam15Modal();
+}
+
+function finishExam15(modal) {
+  const total = 15;
+  const correct = exam15.correct;
+  const score = Math.round((correct / total) * 100);
+  const msg = `${exam15.name} סיים מבחן עם תוצאה של ${correct} נכונות מתוך ${total} שאלות הציון הוא ${score}`;
+
+  // שליחה אוטומטית למייל וללשונית "תוצאות מבחנים" בגיליון
+  fetch(RESULTS_WEBHOOK_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ name: exam15.name, correct, total, score })
+  }).catch(() => {});
+
+  const waUrl = `https://wa.me/${MY_WHATSAPP}?text=${encodeURIComponent(msg)}`;
+  modal.innerHTML = `
+    <div style="max-width:500px; margin:40px auto; text-align:center; background:#fff; padding:24px; border-radius:16px; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+      <h2 style="font-size:24px; margin-bottom:10px;">סיימת את המבחן!</h2>
+      <p style="font-size:18px; margin-bottom:8px;">${msg}</p>
+      <p style="font-size:13px; color:#16a34a; margin-bottom:20px;">✅ התוצאה נשלחה אוטומטית למערכת</p>
+      <a href="${waUrl}" target="_blank" style="display:block; padding:12px; background:#25D366; color:#fff; text-decoration:none; border-radius:10px; font-weight:bold; margin-bottom:10px;">📲 שלח גם בוואטסאפ</a>
+      <button onclick="document.getElementById('exam15-modal').remove()" style="width:100%; padding:12px; background:#334155; color:#fff; border:none; border-radius:10px; font-weight:bold;">חזרה לאפליקציה</button>
+    </div>`;
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(createExam15Button, 600);
+});
+</script>
 </body>
 </html>
