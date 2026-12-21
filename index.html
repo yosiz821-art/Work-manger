@@ -1465,5 +1465,92 @@ async function loadQuestionsFromSheet() {
 
 document.addEventListener("DOMContentLoaded", loadQuestionsFromSheet);
 </script>
+  <script>
+// קישור ישיר וחי לגיליון Google Sheets שלך
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRYEEQZeiEfrm3expkgtNX4lhlxjbPPc3pVt6AN49gKXEDOQ0MCdpZUNRA_wi7Cs-vEqUnLpD0PRy5X/pub?output=csv";
+
+async function loadQuestionsFromSheet() {
+  try {
+    const response = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+    const csvText = await response.text();
+    const rows = csvText.split(/\r?\n/).filter(r => r.trim().length > 0);
+    
+    const parsedQuestions = [];
+    for (let i = 1; i < rows.length; i++) {
+      // מפריד פסיקים שתומך גם בטקסט עם מירכאות
+      const cols = rows[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+      if (cols.length >= 2) {
+        parsedQuestions.push(cols.map(c => c.replace(/^"|"$/g, '').trim()));
+      }
+    }
+    console.log("נטענו מהגיליון:", parsedQuestions.length, "שאלות חדשות");
+    if (typeof window.onSheetQuestionsLoaded === "function") {
+      window.onSheetQuestionsLoaded(parsedQuestions);
+    }
+  } catch (err) {
+    console.error("שגיאה בטעינת השאלות מהגיליון:", err);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadQuestionsFromSheet);
+</script>
+  <script>
+// קישור ישיר וחי לגיליון Google Sheets שלך
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRYEEQZeiEfrm3expkgtNX4lhlxjbPPc3pVt6AN49gKXEDOQ0MCdpZUNRA_wi7Cs-vEqUnLpD0PRy5X/pub?output=csv";
+
+async function loadQuestionsFromSheet() {
+  try {
+    const response = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+    const csvText = await response.text();
+    const rows = csvText.split(/\r?\n/).filter(r => r.trim().length > 0);
+    
+    const parsedQuestions = [];
+    for (let i = 1; i < rows.length; i++) {
+      // מפריד פסיקים שתומך גם בטקסט עם מירכאות
+      const cols = rows[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+      if (cols.length >= 2) {
+        parsedQuestions.push(cols.map(c => c.replace(/^"|"$/g, '').trim()));
+      }
+    }
+    console.log("נטענו מהגיליון:", parsedQuestions.length, "שאלות חדשות");
+    if (typeof window.onSheetQuestionsLoaded === "function") {
+      window.onSheetQuestionsLoaded(parsedQuestions);
+    }
+  } catch (err) {
+    console.error("שגיאה בטעינת השאלות מהגיליון:", err);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadQuestionsFromSheet);
+</script>
+  <script>
+// קישור ישיר וחי לגיליון Google Sheets שלך
+const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRYEEQZeiEfrm3expkgtNX4lhlxjbPPc3pVt6AN49gKXEDOQ0MCdpZUNRA_wi7Cs-vEqUnLpD0PRy5X/pub?output=csv";
+
+async function loadQuestionsFromSheet() {
+  try {
+    const response = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+    const csvText = await response.text();
+    const rows = csvText.split(/\r?\n/).filter(r => r.trim().length > 0);
+    
+    const parsedQuestions = [];
+    for (let i = 1; i < rows.length; i++) {
+      // מפריד פסיקים שתומך גם בטקסט עם מירכאות
+      const cols = rows[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
+      if (cols.length >= 2) {
+        parsedQuestions.push(cols.map(c => c.replace(/^"|"$/g, '').trim()));
+      }
+    }
+    console.log("נטענו מהגיליון:", parsedQuestions.length, "שאלות חדשות");
+    if (typeof window.onSheetQuestionsLoaded === "function") {
+      window.onSheetQuestionsLoaded(parsedQuestions);
+    }
+  } catch (err) {
+    console.error("שגיאה בטעינת השאלות מהגיליון:", err);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadQuestionsFromSheet);
+</script>
 </body>
 </html>
