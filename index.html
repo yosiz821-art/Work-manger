@@ -1622,5 +1622,209 @@ window.addEventListener("DOMContentLoaded", () => {
   setTimeout(createExam15Button, 600);
 });
 </script>
+  <!-- === תוספת אוטומטית: הדרכת עובדים | פנקס כללי | סדר יום === -->
+<style>
+  #extra-modules-bar {
+    display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+    padding: 10px 12px; margin: 10px auto; max-width: 900px;
+    direction: rtl;
+  }
+  .extra-mod-btn {
+    padding: 10px 16px; border: none; border-radius: 12px;
+    font-weight: 700; font-size: 14px; cursor: pointer;
+    background: #3d5f90; color: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .extra-mod-btn:hover { background: #2d4970; transform: translateY(-1px); }
+  #extra-mod-modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+    z-index: 99999; align-items: center; justify-content: center; padding: 14px;
+    direction: rtl; font-family: system-ui, -apple-system, sans-serif;
+  }
+  #extra-mod-box {
+    background: #fff; width: 100%; max-width: 680px; max-height: 90vh;
+    overflow-y: auto; border-radius: 18px; padding: 20px; position: relative;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  }
+  .em-close {
+    position: sticky; top: 0; float: left; background: #ef4444; color: #fff;
+    border: none; border-radius: 8px; padding: 6px 12px; font-weight: bold; cursor: pointer;
+  }
+  .em-opt {
+    display: block; width: 100%; text-align: right; padding: 12px 14px;
+    margin: 8px 0; border-radius: 10px; border: 1.5px solid #cbd5e1;
+    background: #f8fafc; font-size: 15px; cursor: pointer;
+  }
+  .em-opt.correct { background: #dcfce7; border-color: #16a34a; color: #166534; font-weight: bold; }
+  .em-opt.wrong { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+  .em-check-item {
+    display: flex; align-items: flex-start; gap: 10px; padding: 12px;
+    margin: 8px 0; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0;
+  }
+  .em-check-item input[type="checkbox"] { width: 22px; height: 22px; margin-top: 2px; cursor: pointer; }
+</style>
+
+<div id="extra-modules-bar">
+  <button class="extra-mod-btn" onclick="openSheetQuiz('הדרכת עובדים')">👷 הדרכת עובדים (40)</button>
+  <button class="extra-mod-btn" onclick="openSheetQuiz('פנקס כללי')">📒 פנקס כללי (40)</button>
+  <button class="extra-mod-btn" onclick="openDailyChecklist()">🌅 סדר יום בוקר</button>
+</div>
+
+<div id="extra-mod-modal" onclick="if(event.target===this) closeExtraModal()">
+  <div id="extra-mod-box">
+    <button class="em-close" onclick="closeExtraModal()">✕ סגור</button>
+    <div id="extra-mod-content"></div>
+  </div>
+</div>
+
+<script>
+const EXTRA_SHEET_ID = "1GePtWRTqdxZ_8w1z6T4rmAlbJmosiiIgdekh6bj5gkw";
+
+function parseCSVRows(text) {
+  const rows = []; let row = [], val = "", inQ = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], n = text[i+1];
+    if (inQ) {
+      if (c === '"' && n === '"') { val += '"'; i++; }
+      else if (c === '"') inQ = false;
+      else val += c;
+    } else {
+      if (c === '"') inQ = true;
+      else if (c === ',') { row.push(val.trim()); val = ""; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && n === '\n') i++;
+        row.push(val.trim());
+        if (row.some(x => x.length > 0)) rows.push(row);
+        row = []; val = "";
+      } else val += c;
+    }
+  }
+  if (val.length || row.length) { row.push(val.trim()); rows.push(row); }
+  return rows;
+}
+
+function closeExtraModal() {
+  document.getElementById("extra-mod-modal").style.display = "none";
+}
+
+async function fetchTabRows(tabName) {
+  const url = `https://docs.google.com/spreadsheets/d/${EXTRA_SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}&t=${Date.now()}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("שגיאה בטעינת הנתונים");
+  return parseCSVRows(await res.text());
+}
+
+let extraQuiz = { title: "", list: [], idx: 0, score: 0 };
+
+async function openSheetQuiz(tabName) {
+  const modal = document.getElementById("extra-mod-modal");
+  const content = document.getElementById("extra-mod-content");
+  modal.style.display = "flex";
+  content.innerHTML = `<h2>${tabName}</h2><p>טוען שאלות מהגיליון...</p>`;
+  try {
+    const rows = await fetchTabRows(tabName);
+    const list = rows.slice(1).filter(r => r[2] && r[3]).map(r => {
+      const ansMap = { "א": 0, "ב": 1, "ג": 2, "ד": 3 };
+      return {
+        cat: r[1] || tabName,
+        q: r[2],
+        opts: [r[3], r[4], r[5], r[6]],
+        correct: ansMap[r[7]] !== undefined ? ansMap[r[7]] : 0,
+        exp: r[8] || "",
+        ref: r[9] || "",
+        nevo: r[10] || ""
+      };
+    });
+    if (!list.length) { content.innerHTML = "<p>לא נמצאו שאלות בלשונית זו.</p>"; return; }
+    extraQuiz = { title: tabName, list, idx: 0, score: 0 };
+    renderExtraQuiz();
+  } catch (e) {
+    content.innerHTML = `<p style="color:#dc2626;">לא הצלחנו לטעון את "${tabName}". ודא שהגיליון מוגדר לצפייה ציבורית.</p>`;
+  }
+}
+
+function renderExtraQuiz() {
+  const content = document.getElementById("extra-mod-content");
+  const { title, list, idx, score } = extraQuiz;
+  if (idx >= list.length) {
+    content.innerHTML = `
+      <div style="text-align:center; padding:20px 0;">
+        <h2>סיימת את התרגול: ${title}!</h2>
+        <p style="font-size:20px; font-weight:bold;">תוצאה: ${score} מתוך ${list.length}</p>
+        <button class="extra-mod-btn" onclick="openSheetQuiz('${title}')">התחל מחדש</button>
+      </div>`;
+    return;
+  }
+  const item = list[idx];
+  content.innerHTML = `
+    <div style="color:#64748b; font-size:13px; margin-bottom:4px;">${title} | שאלה ${idx + 1} מתוך ${list.length} | ${item.cat}</div>
+    <h3 style="margin:8px 0 14px; font-size:18px; line-height:1.45;">${item.q}</h3>
+    <div id="em-opts">
+      ${item.opts.map((o, i) => `<button class="em-opt" onclick="answerExtraQuiz(${i})">${["א","ב","ג","ד"][i]}. ${o}</button>`).join("")}
+    </div>
+    <div id="em-feedback" style="margin-top:14px;"></div>
+  `;
+}
+
+function answerExtraQuiz(chosen) {
+  const item = extraQuiz.list[extraQuiz.idx];
+  const btns = document.querySelectorAll("#em-opts .em-opt");
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (i === item.correct) b.classList.add("correct");
+    else if (i === chosen) b.classList.add("wrong");
+  });
+  if (chosen === item.correct) extraQuiz.score++;
+  const fb = document.getElementById("em-feedback");
+  fb.innerHTML = `
+    <div style="background:#f1f5f9; padding:12px; border-radius:10px; line-height:1.5;">
+      <strong>${chosen === item.correct ? "✅ תשובה נכונה!" : "❌ תשובה לא נכונה"}</strong>
+      <p style="margin:6px 0;">${item.exp}</p>
+      <div style="font-size:13px; color:#475569;">מקור: ${item.ref}</div>
+      ${item.nevo ? `<a href="${item.nevo}" target="_blank" rel="noopener" style="display:inline-block; margin-top:6px; color:#2563eb; font-weight:bold; text-decoration:underline;">🔗 לקריאת התקנה באתר נבו</a>` : ""}
+    </div>
+    <button class="extra-mod-btn" style="margin-top:12px; width:100%;" onclick="extraQuiz.idx++; renderExtraQuiz();">
+      ${extraQuiz.idx + 1 < extraQuiz.list.length ? "לשאלה הבאה ⬅" : "לסיום התרגול"}
+    </button>
+  `;
+}
+
+async function openDailyChecklist() {
+  const modal = document.getElementById("extra-mod-modal");
+  const content = document.getElementById("extra-mod-content");
+  modal.style.display = "flex";
+  content.innerHTML = `<h2>🌅 סדר יום - מנהל עבודה</h2><p>טוען רשימת בוקר...</p>`;
+  try {
+    const rows = await fetchTabRows("סדר יום");
+    const items = rows.slice(1).filter(r => r[1]);
+    const todayKey = "daily_check_" + new Date().toISOString().slice(0, 10);
+    const saved = JSON.parse(localStorage.getItem(todayKey) || "{}");
+    content.innerHTML = `
+      <h2 style="margin-bottom:6px;">🌅 סדר יום - מנהל עבודה</h2>
+      <p style="color:#64748b; font-size:13px; margin-bottom:12px;">צ'ק-ליסט יומי (${new Date().toLocaleDateString("he-IL")}) — הסימון נשמר אוטומטית להיום.</p>
+      ${items.map((r, i) => `
+        <label class="em-check-item">
+          <input type="checkbox" ${saved[i] ? "checked" : ""} onchange="toggleDailyItem('${todayKey}', ${i}, this.checked)">
+          <div>
+            <div style="font-weight:bold;">${r[0]}. ${r[1]}</div>
+            <div style="font-size:14px; color:#334155; margin-top:2px;">${r[2] || ""}</div>
+            ${r[3] ? `<div style="font-size:12px; color:#3d5f90; margin-top:3px;">📌 ${r[3]}</div>` : ""}
+          </div>
+        </label>
+      `).join("")}
+      <button class="extra-mod-btn" style="margin-top:12px; width:100%; background:#16a34a;" onclick="localStorage.removeItem('${todayKey}'); openDailyChecklist();">🔄 אפס סימונים ליום חדש</button>
+    `;
+  } catch (e) {
+    content.innerHTML = `<p style="color:#dc2626;">שגיאה בטעינת סדר היום מהגיליון.</p>`;
+  }
+}
+
+function toggleDailyItem(key, idx, checked) {
+  const saved = JSON.parse(localStorage.getItem(key) || "{}");
+  saved[idx] = checked;
+  localStorage.setItem(key, JSON.stringify(saved));
+}
+</script>
+<!-- === סוף תוספת === -->
 </body>
 </html>
