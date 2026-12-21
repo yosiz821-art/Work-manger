@@ -891,10 +891,17 @@
       return 'https://www.google.com/search?q=site:nevo.co.il+' + encodeURIComponent('"תקנות הבטיחות בעבודה" ' + cleanRef);
     }
 
-    function openNevoSource(refText) {
-      const url = getNevoUrl(refText);
-      const win = window.open(url, '_blank', 'noopener,noreferrer');
-      if (!win) showToast('הדפדפן חסם חלון קופץ — אפשר פופ-אפ לאתר');
+   function getNevoUrl(refText, directUrl) {
+  if (directUrl && directUrl.startsWith("http")) return directUrl;
+  const cleanRef = (refText || 'תקנות הבטיחות בעבודה עבודות בנייה').trim();
+  return "https://www.google.com/search?q=site:nevo.co.il+" + encodeURIComponent("חוק תקנות בטיחות בעבודה " + cleanRef);
+}
+
+function openNevoSource(refText, directUrl) {
+  const url = getNevoUrl(refText, directUrl);
+  const win = window.open(url, "_blank", "noopener,noreferrer");
+  if (!win) alert("פתח קישור לנבו: " + url);
+}
     }
 
     // Load / Save Data
@@ -1122,7 +1129,7 @@
             <p class="text-sm text-slate-700 leading-relaxed">${q.explanation || ''}</p>
             <div class="pt-2 border-t border-slate-200/60 flex flex-wrap items-center justify-between gap-2">
               <p class="text-xs font-bold text-slate-600">📌 הפניה: ${q.ref || 'תקנות הבטיחות בעבודה'}</p>
-              <button onclick="openNevoSource('${(q.ref || '').replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 text-xs font-black px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-amber-400 shadow-sm transition">
+              <button -2 onclick="openNevoSource('${q.ref}', '${q.nevoUrl || ''}')"
                 <span>🔗</span><span>פתח מקור רשמי באתר נבו</span>
               </button>
             </div>
@@ -1488,6 +1495,13 @@ async function syncQuestionsFromSheet() {
       const correct = (correctRaw >= 1 && correctRaw <= 4) ? correctRaw - 1 : 0;
       const explanation = cols[8] || '';
      const ref = cols[9] || 'תקנות הבטיחות בעבודה';
+const nevoUrl = cols[11] || '';
+
+if (question && options.every(o => o.length > 0) && !existingIds.has(id)) {
+  QUESTIONS.push({ id, category, question, options, correct, explanation, ref, nevoUrl });
+  existingIds.add(id);
+  added++;
+}
       const nevoUrl = cols[11] || '';
 
       if (question && options.every(o => o.length > 0) && !existingIds.has(id)) {
