@@ -886,10 +886,7 @@
     const ADMIN_PASS = '1234';
 
     // Direct Targeted Nevo Search URL
-    function getNevoUrl(refText) {
-      const cleanRef = (refText || 'תקנות הבטיחות בעבודה עבודות בנייה').trim();
-      return 'https://www.google.com/search?q=site:nevo.co.il+' + encodeURIComponent('"תקנות הבטיחות בעבודה" ' + cleanRef);
-    }
+   
 
    function getNevoUrl(refText, directUrl) {
   if (directUrl && directUrl.startsWith("http")) return directUrl;
