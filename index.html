@@ -1523,34 +1523,95 @@ async function loadQuestionsFromSheet() {
 
 document.addEventListener("DOMContentLoaded", loadQuestionsFromSheet);
 </script>
-  <script>
+ <script>
 // קישור ישיר וחי לגיליון Google Sheets שלך
 const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRYEEQZeiEfrm3expkgtNX4lhlxjbPPc3pVt6AN49gKXEDOQ0MCdpZUNRA_wi7Cs-vEqUnLpD0PRy5X/pub?output=csv";
 
-async function loadQuestionsFromSheet() {
+// מפענח CSV מלא שתומך בפסיקים ומירכאות בתוך טקסט עברי
+function parseCSVLine(line) {
+  const result = [];
+  let current = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQuotes && line[i + 1] === '"') { current += '"'; i++; }
+      else { inQuotes = !inQuotes; }
+    } else if (ch === ',' && !inQuotes) {
+      result.push(current.trim());
+      current = '';
+    } else {
+      current += ch;
+    }
+  }
+  result.push(current.trim());
+  return result;
+}
+
+async function syncQuestionsFromSheet() {
   try {
-    const response = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
-    const csvText = await response.text();
-    const rows = csvText.split(/\r?\n/).filter(r => r.trim().length > 0);
-    
-    const parsedQuestions = [];
-    for (let i = 1; i < rows.length; i++) {
-      // מפריד פסיקים שתומך גם בטקסט עם מירכאות
-      const cols = rows[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || [];
-      if (cols.length >= 2) {
-        parsedQuestions.push(cols.map(c => c.replace(/^"|"$/g, '').trim()));
+    const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+    if (!res.ok) return;
+    const text = await res.text();
+    const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+    if (lines.length < 2) return;
+
+    const sheetQuestions = [];
+    for (let i = 1; i < lines.length; i++) {
+      const cols = parseCSVLine(lines[i]);
+      if (cols.length < 8) continue;
+
+      const id = 'sheet_' + (cols[0] || i);
+      const category = cols[1] || 'כללי';
+      const question = cols[2] || '';
+      const options = [cols[3] || '', cols[4] || '', cols[5] || '', cols[6] || ''];
+      // המרה מ-1..4 בגיליון לאינדקס 0..3 בקוד
+      const correctRaw = parseInt(cols[7], 10);
+      const correct = (correctRaw >= 1 && correctRaw <= 4) ? correctRaw - 1 : 0;
+      const explanation = cols[8] || '';
+      const ref = cols[9] || 'תקנות הבטיחות בעבודה';
+
+      if (question && options.every(o => o.length > 0)) {
+        sheetQuestions.push({ id, category, question, options, correct, explanation, ref });
       }
     }
-    console.log("נטענו מהגיליון:", parsedQuestions.length, "שאלות חדשות");
-    if (typeof window.onSheetQuestionsLoaded === "function") {
-      window.onSheetQuestionsLoaded(parsedQuestions);
+
+    if (sheetQuestions.length === 0) return;
+
+    // הוספת כל שאלות הגיליון למאגר הקיים ללא כפילויות
+    const existingIds = new Set(QUESTIONS.map(q => q.id));
+    let added = 0;
+    for (const sq of sheetQuestions) {
+      if (!existingIds.has(sq.id)) {
+        QUESTIONS.push(sq);
+        existingIds.add(sq.id);
+        added++;
+      }
+    }
+
+    // הוספת קטגוריות חדשות מהגיליון לרשימת הסינון
+    const allCats = [...new Set([...CATEGORIES, ...QUESTIONS.map(q => q.category)])];
+    CATEGORIES.length = 0;
+    allCats.forEach(c => CATEGORIES.push(c));
+
+    // עדכון הממשק והסטטיסטיקה בזמן אמת
+    populateSelects();
+    renderHomeChips();
+    updateDashboard();
+    if (currentTab === 'quiz') filterQuiz(false);
+    if (currentTab === 'admin') renderAdminList();
+
+    if (added > 0 && typeof showToast === 'function') {
+      showToast(`נטענו ${added} שאלות חדשות מהגיליון! סה"כ ${QUESTIONS.length}`);
     }
   } catch (err) {
-    console.error("שגיאה בטעינת השאלות מהגיליון:", err);
+    console.error("שגיאה בסנכרון מול Google Sheets:", err);
   }
 }
 
-document.addEventListener("DOMContentLoaded", loadQuestionsFromSheet);
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(syncQuestionsFromSheet, 300);
+});
 </script>
 </body>
 </html>
